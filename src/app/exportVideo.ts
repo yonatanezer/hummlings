@@ -55,21 +55,22 @@ export async function saveSongVideo(engine: AudioEngine, stage: Stage, song: Son
     });
     await native.begin(VIDEO.width, VIDEO.height, VIDEO.fps, wav.uri);
     started = true;
+    const t0 = Date.now();
     const info = { width: VIDEO.width, height: VIDEO.height, colorType: ColorType.RGBA_8888, alphaType: AlphaType.Premul };
-    let inFlight: Promise<void> = Promise.resolve();
     for (let i = 0; i < plan.frames; i++) {
-      if (opts.shouldCancel?.()) { await inFlight.catch(() => undefined); await native.cancel(); started = false; return 'cancelled'; }
+      if (opts.shouldCancel?.()) { await native.cancel(); started = false; return 'cancelled'; }
       canvas.clear(Skia.Color('#1B1340'));
       drawScene(Skia, canvas, sceneOf(plan.frame(i)));
       surface.flush();
-      const px = surface.makeImageSnapshot().readPixels(0, 0, info);
+      const img = surface.makeImageSnapshot();
+      const px = img.readPixels(0, 0, info);
+      img.dispose();
       if (!px) throw new Error('no pixels');
-      await inFlight; // the encoder works on the previous frame while this one was drawn
-      inFlight = native.addFrame(px as Uint8Array);
-      if (i % 6 === 0) opts.onProgress?.(i / plan.frames);
+      native.addFrame(px as Uint8Array); // synchronous: encodes inside the call
+      if (i % 6 === 0) { opts.onProgress?.(i / plan.frames); await new Promise<void>((r) => setTimeout(r, 0)); } // let the progress bar and the cancel button breathe
     }
-    await inFlight;
     opts.onProgress?.(1);
+    console.log(`[video] ${plan.frames} frames drawn+encoded in ${Date.now() - t0} ms`);
     await native.finish(`Hummlings - ${fileSafeName(song.name)}`);
     started = false;
     return 'saved';
