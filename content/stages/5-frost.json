@@ -959,6 +959,50 @@
       ],
       "bonusLoopFile": "frost_bonus_4.m4a",
       "celebrationId": "cel_frost_4"
+    },
+    {
+      "id": "frost_combo_5",
+      "creatureIds": [
+        "frost_drums_5",
+        "frost_bass_2",
+        "frost_melody_3",
+        "frost_voice_6"
+      ],
+      "bonusLoopFile": "frost_bonus_5.m4a",
+      "celebrationId": "cel_frost_5"
+    },
+    {
+      "id": "frost_combo_6",
+      "creatureIds": [
+        "frost_drums_6",
+        "frost_bass_3",
+        "frost_melody_4",
+        "frost_voice_1"
+      ],
+      "bonusLoopFile": "frost_bonus_6.m4a",
+      "celebrationId": "cel_frost_6"
+    },
+    {
+      "id": "frost_combo_7",
+      "creatureIds": [
+        "frost_drums_1",
+        "frost_bass_4",
+        "frost_melody_5",
+        "frost_voice_2"
+      ],
+      "bonusLoopFile": "frost_bonus_7.m4a",
+      "celebrationId": "cel_frost_7"
+    },
+    {
+      "id": "frost_combo_8",
+      "creatureIds": [
+        "frost_drums_2",
+        "frost_bass_5",
+        "frost_melody_6",
+        "frost_voice_3"
+      ],
+      "bonusLoopFile": "frost_bonus_8.m4a",
+      "celebrationId": "cel_frost_8"
     }
   ]
 }

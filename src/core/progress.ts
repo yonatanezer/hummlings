@@ -17,6 +17,7 @@ export interface Progress {
   coachRecordDone: boolean; // a recording was started once
   lessonsDone: string[]; // worlds whose first lesson (level 1) was finished or skipped
   coins: number; // earned in levels
+  lessonStars: Record<string, number>; // the best stars (1-3) earned in a finished level, by level key (levels finished before this was saved count as 3)
 }
 
 export interface Settings {
@@ -42,6 +43,7 @@ export const defaultProgress = (): Progress => ({
   coachRecordDone: false,
   lessonsDone: [],
   coins: 0,
+  lessonStars: {},
 });
 
 /** Tolerant loader: unknown / corrupt data becomes defaults, known fields are kept. */
@@ -71,6 +73,9 @@ export function parseProgress(raw: unknown): Progress {
     coachRecordDone: r.coachRecordDone === true,
     lessonsDone: Array.isArray(r.lessonsDone) ? r.lessonsDone.filter((x) => typeof x === 'string') : [],
     coins: typeof r.coins === 'number' && Number.isFinite(r.coins) ? Math.max(0, Math.floor(r.coins)) : 0,
+    lessonStars: r.lessonStars && typeof r.lessonStars === 'object' && !Array.isArray(r.lessonStars)
+      ? Object.fromEntries(Object.entries(r.lessonStars).filter(([, v]) => typeof v === 'number' && v >= 1 && v <= 3).map(([k, v]) => [k, Math.floor(v)]))
+      : {},
   };
 }
 

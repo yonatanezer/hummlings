@@ -143,6 +143,7 @@ export const zh: Record<StringKey, string> = {
   'a11y.lessonSkip': '跳过课程',
   'a11y.lessonNext': '继续',
   'a11y.levelMap': '关卡地图',
+  'a11y.hint': '提示',
   'a11y.freePlay': '自由玩',
   'a11y.level': '第{n}关',
   'lesson.done': '做得好！',

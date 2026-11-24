@@ -7,7 +7,7 @@ export const TUNING = {
   maxSpots: 6, // 6 spots on stage, spec
   perLayer: 6, // creatures per layer per world (v1 was 4; widened so every world is rich from the first minute)
   creaturesPerStage: 24, // 4 layers x perLayer
-  combosPerStage: 4, // secret combinations per world
+  combosPerStage: 8, // secret combinations per world
   sampleRate: 48000, // loops are authored and decoded at 48 kHz
 
   // ---- Audio feel ----

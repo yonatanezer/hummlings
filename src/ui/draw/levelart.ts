@@ -258,7 +258,9 @@ export function drawLevelMapScreen(sk: SkiaApi, c: Canvas, W: number, H: number,
     } else if (state === 'done') {
       for (let k = 0; k < 3; k++) {
         const sx = p.x + (k - 1) * R * 0.52, sy = cy + R * (k === 1 ? 1.5 : 1.38);
-        goldStar(sk, c, sx, sy, R * (k === 1 ? 0.27 : 0.22), pop);
+        const earned = v.mapStars?.[i] ?? 3, sr = R * (k === 1 ? 0.27 : 0.22);
+        if (k === 1 ? earned >= 1 : k === 0 ? earned >= 2 : earned >= 3) goldStar(sk, c, sx, sy, sr, pop);
+        else c.drawPath(starPath(sk, sx, sy, sr, sr * 0.48), paint(sk, '#FFFFFF', 0.4 * pop, STROKE, 2));
       }
     }
   });
@@ -302,7 +304,7 @@ export function drawDoneScreen(sk: SkiaApi, c: Canvas, W: number, H: number, t: 
   const age = t - v.since;
   const D = doneLayout(W, H);
   const a = ease(age / 300);
-  c.drawRect(rect(0, 0, W, H), paint(sk, '#07041A', 0.74 * a));
+  c.drawRect(rect(0, 0, W, H), paint(sk, '#07041A', 0.42 * a)); // light: the stage stays visible behind the stars
   // rays turning slowly behind the card
   const cx = W / 2, cy = D.card.y + D.card.h * 0.4;
   const rot = (t / 9000) * TAU, R = Math.max(W, H);
@@ -344,12 +346,7 @@ export function drawDoneScreen(sk: SkiaApi, c: Canvas, W: number, H: number, t: 
     c.translate(card.x + card.w / 2, card.y + card.h / 2);
     c.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k);
     c.translate(-(card.x + card.w / 2), -(card.y + card.h / 2));
-    const cr = 28 * u;
-    c.drawRRect(sk.RRectXY(rect(card.x - 4, card.y + 10, card.w + 8, card.h), cr, cr), paint(sk, '#000000', 0.45));
-    c.drawRRect(sk.RRectXY(rect(card.x, card.y, card.w, card.h), cr, cr), gradientPaint(sk, 0, card.y, 0, card.y + card.h, ['#4A37B5', '#271A72', '#1B1250']));
-    c.drawRRect(sk.RRectXY(rect(card.x + 7, card.y + 7, card.w - 14, card.h - 14), cr - 6, cr - 6), paint(sk, '#FFFFFF', 0.1, STROKE, 2));
-    c.drawRRect(sk.RRectXY(rect(card.x, card.y, card.w, card.h), cr, cr), paint(sk, '#FFC857', 1, STROKE, 4.5));
-    c.drawOval(rect(card.x + card.w * 0.12, card.y + 10, card.w * 0.76, card.h * 0.2), radialPaint(sk, card.x + card.w / 2, card.y + 30, card.w * 0.4, ['#FFFFFF', '#00000000'], 0.12));
+    // (no card behind: it hid the stage; the ribbon, the stars and the coins float over it)
     // ribbon
     const rb = D.ribbon, fold = rb.h * 0.5;
     c.drawPath(poly(sk, [rb.x - fold * 0.7, rb.y + rb.h * 0.25, rb.x + 8, rb.y + rb.h * 0.25, rb.x + 8, rb.y + rb.h * 1.1, rb.x - fold * 0.7, rb.y + rb.h * 1.1, rb.x - fold * 0.2, rb.y + rb.h * 0.68]), paint(sk, '#B02B5E'));
@@ -361,17 +358,24 @@ export function drawDoneScreen(sk: SkiaApi, c: Canvas, W: number, H: number, t: 
     c.drawRRect(sk.RRectXY(rect(rb.x, rb.y, rb.w, rb.h), 12 * u, 12 * u), paint(sk, '#FFE3EE', 0.9, STROKE, 2));
     c.restore();
   }
-  // stars: dim slots first, the gold ones pop in one by one with a burst
+  // stars: faint slots first, then the gold ones arrive one after another (the sides first, the big middle star last) spinning in with a bounce, a glow and a burst
   D.stars.forEach((s, i) => {
-    const d = 380 + i * 280, sk0 = (age - d) / 460;
-    if (k > 0.5) c.drawPath(starPath(sk, s.x, s.y, s.r, s.r * 0.48), paint(sk, '#0E0A33', 0.6));
-    if (sk0 > 0) {
+    const d = 450 + [0, 2, 1][i]! * 420, sk0 = (age - d) / 520;
+    if (k > 0.5) c.drawPath(starPath(sk, s.x, s.y, s.r, s.r * 0.48), paint(sk, '#FFFFFF', 0.1));
+    const gold = v.stars === undefined ? true : i === 1 ? v.stars >= 1 : i === 0 ? v.stars >= 2 : v.stars >= 3; // 1 star: the big one; 2: the big one and the left one
+    if (!gold && k > 0.5) c.drawPath(starPath(sk, s.x, s.y, s.r, s.r * 0.48), paint(sk, '#FFFFFF', 0.35, STROKE, 3));
+    if (sk0 > 0 && gold) {
       const pop = springK(sk0);
-      goldStar(sk, c, s.x, s.y, s.r * pop, Math.min(1, sk0 * 3));
-      const b = (age - d) / 700;
+      if (i === 1) c.drawCircle(s.x, s.y, s.r * 2.2 * pop, radialPaint(sk, s.x, s.y, s.r * 2.2, ['#FFE88A', '#00000000'], 0.45 * (0.7 + 0.3 * Math.sin(t / 260))));
+      c.save();
+      c.translate(s.x, s.y);
+      c.rotate((1 - ease(sk0 * 1.4)) * -60, 0, 0);
+      goldStar(sk, c, 0, 0, s.r * pop, Math.min(1, sk0 * 3));
+      c.restore();
+      const b = (age - d) / 800;
       if (b > 0 && b < 1) {
         drawBurstRing(sk, c, s.x, s.y, s.r * 2.1, b, '#FFE88A');
-        for (let j = 0; j < 8; j++) { const ang = (j / 8) * TAU + i, dist = s.r * (0.9 + 1.5 * ease(b)); sparkle(sk, c, s.x + Math.cos(ang) * dist, s.y + Math.sin(ang) * dist, s.r * 0.2 * (1 - b), '#FFF7C2', 1 - b); }
+        for (let j = 0; j < 10; j++) { const ang = (j / 10) * TAU + i, dist = s.r * (0.9 + 1.5 * ease(b)); sparkle(sk, c, s.x + Math.cos(ang) * dist, s.y + Math.sin(ang) * dist, s.r * 0.2 * (1 - b), '#FFF7C2', 1 - b); }
       }
     }
   });

@@ -16,11 +16,11 @@ const stages: Stage[] = files.map((f) => {
 });
 
 describe('content audit (every stage, every creature, every combo)', () => {
-  it('has exactly 5 stages x 24 creatures x 4 combos with globally unique stable ids', () => {
+  it('has exactly 5 stages x 24 creatures x 8 combos with globally unique stable ids', () => {
     expect(stages).toHaveLength(5);
     const ids = stages.flatMap((s) => [...s.creatures.map((c) => c.id), ...s.combos.map((c) => c.id), ...s.combos.map((c) => c.celebrationId)]);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toHaveLength(5 * (24 + 4 + 4));
+    expect(ids).toHaveLength(5 * (24 + 8 + 8));
   });
   it('each world has its own look, drum kit and species mix', () => {
     expect(new Set(stages.map((s) => s.creatures[0]!.shape.look)).size).toBe(5);
@@ -46,7 +46,7 @@ describe('content audit (every stage, every creature, every combo)', () => {
   it('combos use four different layers and are all different sets', () => {
     for (const s of stages) {
       const sets = s.combos.map((c) => [...c.creatureIds].sort().join('|'));
-      expect(new Set(sets).size).toBe(4);
+      expect(new Set(sets).size).toBe(8);
       for (const c of s.combos) {
         const layers = c.creatureIds.map((id) => s.creatures.find((x) => x.id === id)!.layer);
         expect(new Set(layers).size).toBe(4);

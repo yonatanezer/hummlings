@@ -143,6 +143,7 @@ export const fr: Record<StringKey, string> = {
   "a11y.lessonSkip": "Passer la leçon",
   "a11y.lessonNext": "Continuer",
   "a11y.levelMap": "Carte des niveaux",
+  "a11y.hint": "Indice",
   "a11y.freePlay": "Jeu libre",
   "a11y.level": "Niveau {n}",
   "lesson.done": "Bravo !",

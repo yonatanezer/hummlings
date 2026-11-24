@@ -959,6 +959,50 @@
       ],
       "bonusLoopFile": "fair_bonus_4.m4a",
       "celebrationId": "cel_fair_4"
+    },
+    {
+      "id": "fair_combo_5",
+      "creatureIds": [
+        "fair_drums_5",
+        "fair_bass_2",
+        "fair_melody_3",
+        "fair_voice_6"
+      ],
+      "bonusLoopFile": "fair_bonus_5.m4a",
+      "celebrationId": "cel_fair_5"
+    },
+    {
+      "id": "fair_combo_6",
+      "creatureIds": [
+        "fair_drums_6",
+        "fair_bass_3",
+        "fair_melody_4",
+        "fair_voice_1"
+      ],
+      "bonusLoopFile": "fair_bonus_6.m4a",
+      "celebrationId": "cel_fair_6"
+    },
+    {
+      "id": "fair_combo_7",
+      "creatureIds": [
+        "fair_drums_1",
+        "fair_bass_4",
+        "fair_melody_5",
+        "fair_voice_2"
+      ],
+      "bonusLoopFile": "fair_bonus_7.m4a",
+      "celebrationId": "cel_fair_7"
+    },
+    {
+      "id": "fair_combo_8",
+      "creatureIds": [
+        "fair_drums_2",
+        "fair_bass_5",
+        "fair_melody_6",
+        "fair_voice_3"
+      ],
+      "bonusLoopFile": "fair_bonus_8.m4a",
+      "celebrationId": "cel_fair_8"
     }
   ]
 }

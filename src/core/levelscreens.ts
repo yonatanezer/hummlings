@@ -14,6 +14,8 @@ export interface ScreenView {
   rtl: boolean;
   steps: number; // done: coins earned one by one (one icon each)
   last: boolean; // done: the last level of the world (the button leads to free play)
+  mapStars?: number[]; // map: the stars (1-3) under each finished circle (3 when missing)
+  stars?: number; // done: how many of the three stars are gold (1-3, by the help that was used; 3 when missing)
 }
 
 export interface Disc { x: number; y: number; r: number }
@@ -48,8 +50,8 @@ export function doneLayout(W: number, H: number): { card: Box; ribbon: Box; star
   const w = Math.min(W - 24, 430 * u), h = Math.min(H - 20, 322 * u);
   const card: Box = { x: (W - w) / 2, y: (H - h) / 2 + 6, w, h };
   const ribbon: Box = { x: card.x + w * 0.12, y: card.y - 20 * u, w: w * 0.76, h: 46 * u };
-  const sr = 31 * u;
-  const stars: Disc[] = [-1, 0, 1].map((k) => ({ x: card.x + w / 2 + k * sr * 2.35, y: card.y + h * 0.33 + (k === 0 ? -8 * u : 4 * u), r: k === 0 ? sr * 1.3 : sr }));
+  const sr = 36 * u; // the middle star is the big one
+  const stars: Disc[] = [-1, 0, 1].map((k) => ({ x: card.x + w / 2 + k * sr * 3.05, y: card.y + h * 0.36 + (k === 0 ? -8 * u : 6 * u), r: k === 0 ? sr * 1.8 : sr }));
   return { card, ribbon, stars, coinsY: card.y + h * 0.6, countX: card.x + w / 2, button: { x: card.x + w / 2, y: card.y + h * 0.84, r: 35 * u }, u };
 }
 

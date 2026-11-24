@@ -143,6 +143,7 @@ export const ar: Record<StringKey, string> = {
   'a11y.lessonSkip': 'تخطي الدرس',
   'a11y.lessonNext': 'متابعة',
   'a11y.levelMap': 'خريطة المراحل',
+  'a11y.hint': 'تلميح',
   'a11y.freePlay': 'لعب حر',
   'a11y.level': 'المرحلة {n}',
   'lesson.done': 'أحسنت!',

@@ -20,7 +20,7 @@ import type { SceneInput } from '../src/ui/draw/scene';
 import type { TapEffect } from '../src/ui/draw/scenery';
 import { initHome } from './home';
 import { isRtl, resolveLang, setLang, t as tr } from '../src/i18n';
-import { lessonFinishMs, LESSON_LAYERS, LESSON_SCROLL_WAIT_MS, setLevel5Combo, QUIET_BELOW, level5Cue, level5Ghosts, level5Missing, level5Plan, level5Step, slotScrollTarget, level4Cue, level4Step, level2Cue, level2Step, level3Cue, level3Step, levelBand, levelMapStates, worldStart, LESSON_LEVELS, lessonCue, lessonLit, lessonPickable, lessonScrollTarget, lessonStep, lessonSteps, lessonTotalCoins, levelKey, type LessonFx, type LessonLevel, type LessonView } from '../src/core/lesson';
+import { findIsSearch, findLit, findSpec, findWrong, helpTier, kindOf, litDirection, litFirstSlot, selectLevel, starsByHelp, lessonFinishMs, LESSON_LAYERS, LESSON_SCROLL_WAIT_MS, setLevel5Combo, QUIET_BELOW, level5Cue, level5Ghosts, level5Missing, level5Plan, level5Step, slotScrollTarget, level4Cue, level4Step, level2Cue, level2Step, level3Cue, level3Step, levelBand, levelMapStates, levelMapStars, bestStars, worldStart, LESSON_LEVELS, lessonCue, lessonLit, lessonPickable, lessonScrollTarget, lessonStep, lessonSteps, lessonTotalCoins, levelKey, type LessonFx, type LessonLevel, type LessonView } from '../src/core/lesson';
 import type { CoachCue } from '../src/core/coach';
 import { doneCoinRow, doneLayout, introLayout, mapLayout, type ScreenView } from '../src/core/levelscreens';
 import { en } from '../src/i18n/en';
@@ -92,11 +92,14 @@ chooseCombo();
 addEventListener('hashchange', () => { if (chooseCombo()) location.reload(); });
 try { const n = Number(localStorage.getItem('hum.combo5')); if (n >= 1 && n <= 4) setLevel5Combo(n - 1); } catch { /* default */ }
 const store = { get: (k: string): string[] => { try { return JSON.parse(localStorage.getItem(k) ?? '[]') as string[]; } catch { return []; } }, set: (k: string, v: string[]) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } } };
+// #fair: the pond's five levels count as done, so the fair's levels open at once (to try them without playing the pond first)
+if (location.hash === '#fair') { try { localStorage.setItem('hum.lessons', JSON.stringify(['pond', 'pond:2', 'pond:3', 'pond:4', 'pond:5'])); history.replaceState(null, '', location.pathname + location.search); } catch { /* storage unavailable */ } }
 const found = new Set<string>(store.get('hum.combos'));
 const stickers = new Set<string>(store.get('hum.goals'));
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // The levels of the first world (src/core/lesson.ts), the same rules as the app.
 const lessonsDone = new Set<string>(store.get('hum.lessons'));
+const lessonStars: Record<string, number> = Object.fromEntries(store.get('hum.stars').map((s) => s.split('|')).filter((a) => a.length === 2 && Number(a[1]) >= 1 && Number(a[1]) <= 3).map((a) => [a[0]!, Number(a[1])])); // the best stars by level key
 let coins = (() => { try { return Math.max(0, Number(localStorage.getItem('hum.coins') ?? 0) || 0); } catch { return 0; } })();
 let lessonMode: 'map' | 'play' | 'done' | null = null; // 'map' = the level map is up
 let lessonLevel: LessonLevel = 1; // 1: four groups lit one at a time, 2: my band (silence, wake, choose), 3: volume (lower, raise, star)
@@ -104,10 +107,14 @@ let silenced = false; // level 2: a singer was silenced at least once
 let quiet = false; // level 3: a singer's volume went under the quiet line at least once
 let swaps = 0; // level 4: how many times a singer on stage was replaced
 let comboFound = false; // level 5: the secret combo's celebration began
+let wrongTries = 0; // find levels with a free choice: singers tried that are not in the secret
+const help = { tier: 0, max: 0, manual: 0, wrongBase: 0 }; // the help ladder (see helpTier)
+const kindNow = (): LessonLevel => kindOf(stage.id, lessonLevel);
 const lessonStepNow = (): number => {
   const st = session?.state;
   if (!st) return 0;
-  return lessonLevel === 1 ? lessonStep(stage, st.spots) : lessonLevel === 2 ? level2Step(st.spots, st.muted, silenced) : lessonLevel === 3 ? level3Step(st.spots, st.volume, st.solo, quiet) : lessonLevel === 4 ? level4Step(swaps) : level5Step(stage, st.spots, comboFound);
+  const k = kindNow();
+  return k === 1 ? lessonStep(stage, st.spots) : k === 2 ? level2Step(st.spots, st.muted, silenced) : k === 3 ? level3Step(st.spots, st.volume, st.solo, quiet) : k === 4 ? level4Step(swaps) : level5Step(stage, st.spots, comboFound);
 };
 const lessonMeta = { step: -1, prev: null as Layer | null, since: 0, sinceMs: 0, fx: [] as LessonFx[] };
 let screenView: ScreenView | null = null; // the map, the success card or the level banner: drawn by the scene
@@ -145,10 +152,11 @@ function syncArrows() {
   l.style.left = '10px'; r.style.right = '10px'; l.style.top = r.style.top = `${y}px`;
 }
 const scrollToLit = () => {
-  if (lessonLevel === 2) { scrollTrayTo(scrollX + (lessonDir || 1) * layout.W * 0.6, 600); return; }
-  if (lessonLevel === 5) {
-    const cue = level5Cue(stage, layout, scrollX, session?.state.spots ?? []);
-    const target = cue?.kind === 'swipe' ? slotScrollTarget(layout, scrollX, cue.slot) : null;
+  const kind = kindNow();
+  if (kind === 2) { scrollTrayTo(scrollX + (lessonDir || 1) * layout.W * 0.6, 600); return; }
+  if (kind === 5) {
+    const slot = litFirstSlot(stage, layout, scrollX, findLit(stage, session?.state.spots ?? [], help.tier));
+    const target = slot !== null ? slotScrollTarget(layout, scrollX, slot) : null;
     if (target !== null) scrollTrayTo(target, 700);
     return;
   }
@@ -179,21 +187,32 @@ function frame(t: number) {
   const pu = popup ? { spot: popup.spot, creatureId: popup.creatureId, volume: st.volume[popup.creatureId] ?? 1, solo: st.solo === popup.creatureId } : null;
   let coach: CoachCue | null = null, lessonView: LessonView | null = null;
   if (lessonMode === 'play' && !playMode) {
-    const step = lessonStepNow(), m = lessonMeta;
-    if (step !== m.step) { m.prev = lessonLevel === 1 && m.step >= 0 ? lessonLit(m.step) : null; m.step = step; m.since = t; m.sinceMs = t; }
+    const step = lessonStepNow(), m = lessonMeta, lvl = kindNow(), nSteps = lessonSteps(lessonLevel, stage.id);
+    if (step !== m.step) { m.prev = lvl === 1 && m.step >= 0 ? lessonLit(m.step) : null; m.step = step; m.since = t; m.sinceMs = t; help.manual = 0; help.tier = 0; help.wrongBase = wrongTries; }
     m.fx = m.fx.filter((f) => t - f.t0 < 1300);
-    coach = lessonLevel === 1 ? lessonCue(stage, layout, scrollX, st.spots, step) : lessonLevel === 2 ? level2Cue(stage, layout, scrollX, st.spots, st.muted, step) : lessonLevel === 3 ? level3Cue(stage, st.spots, st.volume, popup ? { spot: popup.spot } : null, step) : lessonLevel === 4 ? level4Cue(stage, layout, scrollX, st.spots, step) : level5Cue(stage, layout, scrollX, st.spots);
-    lessonView = lessonLevel === 1
+    // A find level with a free choice shows no hand at first: help climbs a ladder with the time nobody did anything, with wrong tries and with the hint button.
+    const search = lvl === 5 && findIsSearch();
+    if (search && step < nSteps - 1) {
+      const quietMs = tracker.activeCount > 0 ? 0 : t - Math.max(lessonTouchAt, m.sinceMs);
+      const tier = Math.max(help.manual, helpTier(quietMs, wrongTries - help.wrongBase));
+      if (tier !== help.tier) { help.tier = tier; help.max = Math.max(help.max, tier); }
+      if (tier >= 3 && t - lessonScrollAt > 2500) { lessonScrollAt = t; const id = level5Missing(stage, st.spots)[0]; if (id) apply({ type: 'trayTap', creatureId: id }, t); } // the last help: the right singer hops onto the stage
+    }
+    coach = lvl === 1 ? lessonCue(stage, layout, scrollX, st.spots, step) : lvl === 2 ? level2Cue(stage, layout, scrollX, st.spots, st.muted, step) : lvl === 3 ? level3Cue(stage, st.spots, st.volume, popup ? { spot: popup.spot } : null, step) : lvl === 4 ? level4Cue(stage, layout, scrollX, st.spots, step) : search && help.tier < 1 ? null : level5Cue(stage, layout, scrollX, st.spots);
+    const lits = lvl === 5 ? findLit(stage, st.spots, help.tier) : undefined;
+    lessonView = lvl === 1
       ? { slots: LESSON_LAYERS.map((l) => LAYER_COLORS[l]), dim: false, lit: lessonLit(step), prev: m.prev, since: m.since, done: step, topY: 34, fx: m.fx }
-      : { slots: ['#FFE066', '#FFE066', '#FFE066'], dim: lessonLevel === 3 || (lessonLevel === 2 && step < 2), lit: null, prev: null, since: m.since, done: step, topY: 34, fx: m.fx, ...(lessonLevel === 5 ? { litIds: level5Missing(stage, st.spots), ghosts: level5Ghosts(stage, st.spots) } : {}) };
-    lessonDir = coach?.kind === 'swipe' ? (coach.dir ?? 1) : 0;
-    const lit = lessonLevel === 1 ? lessonLit(step) : null;
+      : { slots: Array.from({ length: nSteps }, () => '#FFE066'), dim: lvl === 3 || (lvl === 2 && step < 2), lit: null, prev: null, since: m.since, done: step, topY: 34, fx: m.fx, ...(lvl === 5 ? { litIds: lits, ghosts: level5Ghosts(stage, st.spots), clue: findSpec().clue } : {}) };
+    lessonDir = coach?.kind === 'swipe' ? (coach.dir ?? 1) : search ? litDirection(stage, layout, scrollX, lits) : 0;
+    const lit = lvl === 1 ? lessonLit(step) : null;
     // the menu slides to the lit group by itself when nobody does
-    if ((lit || lessonLevel === 5) && lessonDir !== 0 && tracker.activeCount === 0 && t - lessonTouchAt > LESSON_SCROLL_WAIT_MS && t - m.sinceMs > LESSON_SCROLL_WAIT_MS && t - lessonScrollAt > 2000) {
-      const target = lessonLevel === 5 ? slotScrollTarget(layout, scrollX, coach!.slot) : lessonScrollTarget(stage, layout, scrollX, lit!);
+    if ((lit || lvl === 5) && lessonDir !== 0 && tracker.activeCount === 0 && t - lessonTouchAt > LESSON_SCROLL_WAIT_MS && t - m.sinceMs > LESSON_SCROLL_WAIT_MS && t - lessonScrollAt > 2000) {
+      const slot = lvl === 5 ? (search ? litFirstSlot(stage, layout, scrollX, lits) : coach!.slot) : null;
+      const target = lvl === 5 ? (slot === null ? null : slotScrollTarget(layout, scrollX, slot)) : lessonScrollTarget(stage, layout, scrollX, lit!);
       if (target !== null) { lessonScrollAt = t; scrollTrayTo(target, 900); }
     }
-  } else lessonDir = 0;
+    $('lessonHint').classList.toggle('hide', !search);
+  } else { lessonDir = 0; $('lessonHint').classList.add('hide'); }
   const input: SceneInput = {
     layout, stage,
     placed: st.spots.flatMap((id, spot) => { if (!id) return []; const a = placedAnim.get(id); return [{ id, spot, since: a?.since ?? -1e6, from: a?.from ?? layout.spots[spot]! }]; }),
@@ -249,7 +268,7 @@ function updateHud() {
 }
 
 function world(): World {
-  const on = lessonMode === 'play', step = on ? lessonStepNow() : 99, lvl = lessonLevel;
+  const on = lessonMode === 'play', step = on ? lessonStepNow() : 99, lvl = kindNow();
   return { layout, scrollX, trayIds: stage.creatures.map((c) => c.id), onStage: session!.state.spots, popup, volumeOf: (id) => session!.state.volume[id] ?? 1, trayHidden: !trayOpen, canPick: on ? (id) => lessonPickable(lvl, stage, step, id) : undefined, locked: on && (lvl === 1 || lvl === 4 || lvl === 5), tapOnly: on && lvl === 2, holdOnly: on && lvl === 3, noHide: on };
 }
 
@@ -258,17 +277,20 @@ function syncLessonUi() {
   $('lessonSkip').classList.toggle('hide', lessonMode !== 'play');
   $('lessonSkip').setAttribute('aria-label', tr('a11y.levelMap'));
   $('lessonSkip').setAttribute('title', tr('a11y.levelMap'));
+  $('lessonHint').setAttribute('aria-label', tr('a11y.hint'));
+  $('lessonHint').setAttribute('title', tr('a11y.hint'));
+  if (lessonMode !== 'play') $('lessonHint').classList.add('hide');
 }
 /** Levels 2 and 3 start with a ready-made band that hops on, already playing. */
 function placeBand(t: number) {
-  const s = session!, band = levelBand(lessonLevel, stage);
+  const s = session!, band = levelBand(kindNow(), stage);
   if (!band) return;
   band.ids.forEach((id, k) => {
     const i = stage.creatures.findIndex((c) => c.id === id);
     placedAnim.set(id, { since: t + k * 140, from: { x: layout.slotPos[i]!.x - scrollX, y: layout.slotPos[i]!.y } });
     s.dispatch({ kind: 'drop', creatureId: id, spot: band.spots[k]! });
   });
-  s.countIn = false; hint = false; silenced = false; quiet = false; swaps = 0; comboFound = false;
+  s.countIn = false; hint = false; silenced = false; quiet = false; swaps = 0; comboFound = false; wrongTries = 0; help.tier = 0; help.max = 0; help.manual = 0; help.wrongBase = 0;
 }
 /** Puts one of the overlay layers (touch targets and text only; the art is the scene's) exactly over the canvas. */
 function overlayBox(el: HTMLElement) {
@@ -298,7 +320,7 @@ function showLevelMap(hopFrom = 0) {
   $('lessonDone').classList.add('hide'); $('levelIntro').classList.add('hide');
   const states = levelMapStates(stage.id, [...lessonsDone]);
   const cur = states.find((q) => q.state === 'current');
-  screenView = { kind: 'map', since: performance.now(), level: cur?.level ?? 0, hopFrom: (cur && hopFrom > 0 && cur.level === hopFrom + 1) || (!cur && hopFrom > 0) ? hopFrom : 0, states: states.map((q) => q.state), rtl: isRtl(), steps: 0, last: false };
+  screenView = { kind: 'map', since: performance.now(), level: cur?.level ?? 0, hopFrom: (cur && hopFrom > 0 && cur.level === hopFrom + 1) || (!cur && hopFrom > 0) ? hopFrom : 0, states: states.map((q) => q.state), mapStars: levelMapStars(stage.id, lessonStars), rtl: isRtl(), steps: 0, last: false };
   const el = $('levelMap');
   el.dir = isRtl() ? 'rtl' : 'ltr';
   el.setAttribute('aria-label', tr('a11y.levelMap'));
@@ -324,7 +346,7 @@ function startLevel(lv: LessonLevel) {
   session.state.spots.forEach((id, sp) => { if (id) returning.push({ id, since: t, from: layout.spots[sp]! }); });
   session.dispatch({ kind: 'clear' });
   taps.length = 0; lessonMeta.step = -1; lessonMeta.prev = null; lessonMeta.fx = []; lessonDir = 0; lessonTouchAt = t;
-  lessonLevel = lv; lessonMode = 'play'; silenced = false; quiet = false; swaps = 0; comboFound = false; hint = false;
+  lessonLevel = lv; selectLevel(stage.id, lv); lessonMode = 'play'; silenced = false; quiet = false; swaps = 0; comboFound = false; hint = false;
   $('levelMap').classList.add('hide'); $('lessonDone').classList.add('hide');
   scrollTrayTo(0, 300);
   placeBand(t);
@@ -352,8 +374,8 @@ function showLessonDone() {
   syncLessonUi();
   clearTimeout(introTimer); $('levelIntro').classList.add('hide');
   const last = lessonLevel === LESSON_LEVELS[LESSON_LEVELS.length - 1];
-  const total = lessonTotalCoins(lessonLevel), steps = lessonSteps(lessonLevel);
-  screenView = { kind: 'done', since: performance.now(), level: lessonLevel, hopFrom: 0, states: [], rtl: isRtl(), steps, last };
+  const total = lessonTotalCoins(lessonLevel, stage.id), steps = lessonSteps(lessonLevel, stage.id);
+  screenView = { kind: 'done', since: performance.now(), level: lessonLevel, hopFrom: 0, states: [], rtl: isRtl(), steps, last, stars: kindNow() === 5 && findIsSearch() ? starsByHelp(help.max) : 3 };
   const el = $('lessonDone'), D = doneLayout(W, H), row = doneCoinRow(D.card, D.countX, D.u, steps);
   overlayBox(el);
   el.setAttribute('aria-label', tr(last ? 'lesson.final' : 'lesson.done'));
@@ -376,6 +398,7 @@ function showLessonDone() {
   }, 40);
 }
 $('lessonSkip').addEventListener('click', toMap);
+$('lessonHint').addEventListener('click', () => { help.manual = Math.min(3, Math.max(help.tier, help.manual) + 1); lessonTouchAt = performance.now(); });
 /** A singer of the lit group landed: a coin flies to the counter, stars burst, and with the fourth the whole song plays and the success card follows. */
 function lessonLanded(stepBefore: number, spot: number, t: number) {
   const step = lessonStepNow();
@@ -383,22 +406,26 @@ function lessonLanded(stepBefore: number, spot: number, t: number) {
   const sp = layout.spots[spot]!;
   for (let k = 0; k < step - stepBefore; k++) lessonMeta.fx.push({ x: sp.x, y: sp.y - layout.size * 0.6, t0: t + k * 200, slot: stepBefore + k });
   if (!reduceMotion) addTap(sp.x, sp.y - layout.size * 0.5, 'star', t);
-  if (step >= lessonSteps(lessonLevel)) {
-    if (lessonLevel !== 5) { // level 5 has the combo's own celebration
+  if (step >= lessonSteps(lessonLevel, stage.id)) {
+    if (kindNow() !== 5) { // level 5 has the combo's own celebration
       engine.playSfx('combo');
       [0.18, 0.38, 0.62, 0.82].forEach((f, i) => addTap(W * f, layout.stageH * (0.28 + 0.1 * (i % 2)), 'spark', t));
     }
     const key = levelKey(stage.id, lessonLevel);
-    if (!lessonsDone.has(key)) { coins += lessonTotalCoins(lessonLevel); try { localStorage.setItem('hum.coins', String(coins)); } catch { /* storage unavailable */ } }
+    if (!lessonsDone.has(key)) { coins += lessonTotalCoins(lessonLevel, stage.id); try { localStorage.setItem('hum.coins', String(coins)); } catch { /* storage unavailable */ } }
+    const earnedStars = kindNow() === 5 && findIsSearch() ? starsByHelp(help.max) : 3;
+    lessonStars[key] = bestStars(lessonStars[key] ?? (lessonsDone.has(key) ? 3 : undefined), earnedStars); store.set('hum.stars', Object.entries(lessonStars).map(([k, v]) => `${k}|${v}`));
     lessonsDone.add(key); store.set('hum.lessons', [...lessonsDone]);
-    lessonTimer = setTimeout(() => { engine.playSfx('goal'); session?.dispatch({ kind: 'endSolo' }); popup = null; if (lessonMode === 'play') showLessonDone(); }, lessonFinishMs(lessonLevel));
+    lessonTimer = setTimeout(() => { engine.playSfx('goal'); session?.dispatch({ kind: 'endSolo' }); popup = null; if (lessonMode === 'play') showLessonDone(); }, lessonFinishMs(lessonLevel, stage.id));
   }
 }
 function apply(ev: GestureEvent, t: number) {
   const s = session!;
   const lessonOn = lessonMode === 'play';
-  if (lessonOn && ev.type === 'trayTap' && !lessonPickable(lessonLevel, stage, lessonStepNow(), ev.creatureId)) return;
-  if (lessonOn && lessonLevel !== 4 && ev.type === 'drop' && s.state.spots[ev.spot]) { apply({ type: 'returnToTray', touch: ev.touch, creatureId: ev.creatureId, p: ev.p }, t); return; } // never take another singer's place
+  if (lessonOn && ev.type === 'trayTap' && !lessonPickable(kindNow(), stage, lessonStepNow(), ev.creatureId)) return;
+  const occupant = ev.type === 'drop' ? s.state.spots[ev.spot] : null;
+  const takeable = kindNow() === 5 && findIsSearch() && !!occupant && findWrong(stage, occupant); // a find level with a free choice: a wrong singer can be replaced by another try
+  if (lessonOn && kindNow() !== 4 && !takeable && ev.type === 'drop' && s.state.spots[ev.spot]) { apply({ type: 'returnToTray', touch: ev.touch, creatureId: ev.creatureId, p: ev.p }, t); return; } // never take another singer's place
   const drop = (id: string) => (drags = drags.filter((d) => d.id !== id));
   const back = (id: string, from: { x: number; y: number }) => returning.push({ id, since: t, from });
   switch (ev.type) {
@@ -410,12 +437,17 @@ function apply(ev: GestureEvent, t: number) {
       if (old && old !== ev.creatureId) back(old, layout.spots[ev.spot]!);
       placedAnim.set(ev.creatureId, { since: t, from: { x: ev.p.x, y: ev.p.y + layout.size * 0.6 } });
       const stepBefore = lessonOn ? lessonStepNow() : 0;
-      if (lessonOn && lessonLevel === 4 && old && old !== ev.creatureId) swaps += 1; // a singer took the place of another
+      if (lessonOn && kindNow() === 4 && old && old !== ev.creatureId) swaps += 1; // a singer took the place of another
       engine.playSfx('pop', lessonOn ? popRate(stage.key, Math.min(5, stepBefore + 1)) : popRate(stage.key, ev.spot)); // in the lesson every singer sings a higher note than the last
-      addTap(layout.spots[ev.spot]!.x, layout.spots[ev.spot]!.y - layout.size * 0.3, 'drop', t, lessonOn && lessonLevel === 1 ? LAYER_COLORS[LESSON_LAYERS[stepBefore] ?? 'voice'] : stage.palette.glow);
+      addTap(layout.spots[ev.spot]!.x, layout.spots[ev.spot]!.y - layout.size * 0.3, 'drop', t, lessonOn && kindNow() === 1 ? LAYER_COLORS[LESSON_LAYERS[stepBefore] ?? 'voice'] : stage.palette.glow);
       s.dispatch({ kind: 'drop', creatureId: ev.creatureId, spot: ev.spot });
       if (hint || lessonOn) { hint = false; s.countIn = false; }
       if (lessonOn) lessonLanded(stepBefore, ev.spot, t);
+      if (lessonOn && kindNow() === 5 && findIsSearch() && findWrong(stage, ev.creatureId)) { // not in the secret: it stays a moment, then hops back to the menu
+        wrongTries += 1;
+        const id = ev.creatureId, spot = ev.spot;
+        setTimeout(() => { if (lessonMode === 'play' && session?.state.spots[spot] === id) apply({ type: 'remove', touch: -1, creatureId: id, p: layout.spots[spot]! }, performance.now()); }, 1300);
+      }
       break;
     }
     case 'returnToTray': drop(ev.creatureId); back(ev.creatureId, { x: ev.p.x, y: ev.p.y + layout.size * 0.6 }); break;
@@ -504,7 +536,7 @@ async function openStage(i: number) {
   await Promise.all([engine.loadStage(stage), loadAtlas(stage.id)]);
   session = new Session(stage, engine, {
     onCelebration: (id, bar) => { const c = stage.combos.find((q) => q.id === id)!; celebration = { comboId: id, creatureIds: [...c.creatureIds], startBeat: bar * 4 }; found.add(id); store.set('hum.combos', [...found]); engine.playSfx('combo'); toast(`${P.star(30)}${P.book(30)}<span>${en['combo.found']}</span>`);
-      if (lessonMode === 'play' && lessonLevel === 5 && id === level5Plan(stage).comboId) { const before = lessonStepNow(); comboFound = true; lessonLanded(before, Math.max(0, session!.state.spots.findIndex(Boolean)), performance.now()); } // level 5: the secret combo was found
+      if (lessonMode === 'play' && kindNow() === 5 && id === level5Plan(stage).comboId) { const before = lessonStepNow(); comboFound = true; lessonLanded(before, Math.max(0, session!.state.spots.findIndex(Boolean)), performance.now()); } // level 5: the secret combo was found
     },
     onCelebrationEnd: () => { celebration = null; },
     onGoal: (key) => { stickers.add(key); store.set('hum.goals', [...stickers]); if (lessonMode === 'play' || lessonMode === 'done') return; /* a level has its own cheer */ engine.playSfx('goal'); toast(`${P.sticker(30)}${GOAL_PICTO[key.split(':')[1]!]?.(24) ?? ''}<span>${(en as Record<string, string>)['goal.' + key.split(':')[1]]}</span>`); burst(W / 2, H * 0.3, ['#FFC857', '#FFFFFF', '#5FE3C0'], 16, 'star', performance.now(), 220); },
@@ -513,7 +545,7 @@ async function openStage(i: number) {
   session.start();
   ready = true;
   $('loading').classList.add('hide');
-  if (lessonMode === 'map') showLevelMap(); else if (lessonMode === 'play') showIntro(performance.now());
+  if (lessonMode === 'map') showLevelMap(); else if (lessonMode === 'play') { selectLevel(stage.id, lessonLevel); if (kindNow() >= 2) placeBand(performance.now()); showIntro(performance.now()); }
 }
 
 $('worlds').innerHTML = NAMES.map((n, i) => `<button data-i="${i}" aria-label="${n}" title="${n}"><span class="wi">${worldIconSvg(STAGES[i]!.id, 32)}</span><span class="long">${n}</span><span class="short">${SHORT[i]}</span></button>`).join('');
@@ -547,6 +579,15 @@ initHome({
 $('mute').addEventListener('click', () => { const on = engine.state === 'running'; if (on) engine.pause(); else engine.resume(); $('mute').setAttribute('aria-pressed', String(on)); $('mute').classList.toggle('off', on); });
 resize();
 $('rotate').classList.toggle('hide', innerWidth >= innerHeight);
+// On a phone held upright, the first tap asks the browser for full screen and a landscape lock, so nobody has to turn the phone (browsers that refuse keep the "turn your phone" card).
+addEventListener('pointerdown', () => {
+  if (innerWidth >= innerHeight) return;
+  try {
+    void Promise.resolve(document.documentElement.requestFullscreen?.())
+      .then(() => (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.('landscape'))
+      .catch(() => { /* refused: the rotate card stays */ });
+  } catch { /* no fullscreen support */ }
+});
 requestAnimationFrame(frame);
 void stageIdx;
 

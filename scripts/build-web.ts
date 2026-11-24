@@ -14,11 +14,13 @@ const CELL_W = 220, CELL_H = 240, FEET_X = 110, FEET_Y = 222, S = 120;
 async function main() {
   // --lite: only the script and the page (sprites, audio and help videos are already published; needs no ffmpeg)
   const lite = process.argv.includes('--lite');
+  // --only=fair,clouds: with the full build, only these worlds' sprites and audio (the help videos and UI sounds are left alone)
+  const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',');
   mkdirSync(OUT, { recursive: true });
   if (!lite) {
     mkdirSync(`${OUT}/sprites`, { recursive: true });
     mkdirSync(`${OUT}/audio`, { recursive: true });
-    for (const st of loadStages()) {
+    for (const st of loadStages().filter((q) => !only || only.includes(q.id))) {
       const png = await renderPng(CELL_W * 10, CELL_H * st.creatures.length, (sk, c) => {
         st.creatures.forEach((cr, i) => {
           // 9 poses = {rest, singing, blink} x ear/tail sway {-1, 0, +1}; the 10th is the muted pose
@@ -34,6 +36,7 @@ async function main() {
       }
       console.log('built', st.id);
     }
+    if (!only) {
     mkdirSync(`${OUT}/help`, { recursive: true });
     const pondStage = loadStages()[0]!;
     for (let i = 0; i < 7; i++) {
@@ -46,6 +49,7 @@ async function main() {
     }
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', 'assets/sfx/tick.m4a', '-b:a', '96k', `${OUT}/audio/tick.mp3`]);
     for (const k of ['pop', 'pickup', 'mute', 'unmute', 'remove', 'goal', 'combo', 'snare']) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', `assets/sfx/${k}.m4a`, '-b:a', '96k', `${OUT}/audio/sfx_${k}.mp3`]);
+    }
   }
   await build({ entryPoints: ['web/main.ts'], bundle: true, minify: true, format: 'iife', target: 'es2020', outfile: `${OUT}/game.js`, loader: { '.json': 'json' }, external: ['fs', 'path'], define: { __DEV__: 'false' }, logLevel: 'warning' });
   copyFileSync('node_modules/canvaskit-wasm/bin/full/canvaskit.wasm', `${OUT}/canvaskit.wasm`);
@@ -198,6 +202,8 @@ button.ic svg{width:26px;height:26px;flex:none}button.ic .off{display:none}butto
 }
 body.lesson #sideL,body.lesson #sideR,body.lesson #bar{visibility:hidden!important}
 #lessonSkip{position:fixed;z-index:4;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));width:48px;height:48px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(27,19,64,.92)}
+#lessonHint{position:fixed;z-index:4;top:max(10px,env(safe-area-inset-top,0px));right:calc(max(10px,env(safe-area-inset-right,0px)) + 60px);width:48px;height:48px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(27,19,64,.92)}
+#lessonHint svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #lessonSkip svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
 #levelMap,#lessonDone,#levelIntro{position:fixed;z-index:9;pointer-events:none;overflow:hidden}
 #levelMap>*,#lessonDone>*{position:absolute;pointer-events:auto}
@@ -237,6 +243,7 @@ body.lesson #sideL,body.lesson #sideR,body.lesson #bar{visibility:hidden!importa
 <div id="help" class="ov hide" role="dialog" aria-label="How to play"><div class="sheet"><button class="ic x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>How to play</h2><video id="helpVid" muted loop playsinline autoplay width="560" height="308"></video><p id="helpTxt"></p><div class="nav"><button id="hPrev" class="ic" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="hDots"></span><button id="hNext" class="ic" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div></div>
 <button id="tl" class="tarrow hide" aria-label="Scroll left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="tr" class="tarrow hide" aria-label="Scroll right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
 <button id="lessonSkip" class="ic hide" aria-label="Level map" title="Level map"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<button id="lessonHint" class="ic hide" aria-label="Hint" title="Hint"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17.2v.3"/></svg></button>
 <div id="levelMap" class="hide" role="dialog"></div>
 <div id="lessonDone" class="hide" role="dialog"></div>
 <div id="levelIntro" class="hide"></div>

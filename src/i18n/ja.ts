@@ -143,6 +143,7 @@ export const ja: Record<StringKey, string> = {
   'a11y.lessonSkip': 'レッスンをスキップ',
   'a11y.lessonNext': '続ける',
   'a11y.levelMap': 'ステージマップ',
+  'a11y.hint': 'ヒント',
   'a11y.freePlay': 'じゆうにあそぶ',
   'a11y.level': 'レベル{n}',
   'lesson.done': 'よくできました！',

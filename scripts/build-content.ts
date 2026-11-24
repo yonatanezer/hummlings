@@ -28,7 +28,10 @@ export function buildStage(stageIdx: number): Stage {
   const byLayer = (l: string) => creatures.filter((c) => c.layer === l);
   const combos = Array.from({ length: TUNING.combosPerStage }, (_, i) => ({
     id: `${d.id}_combo_${i + 1}`,
-    creatureIds: [byLayer('drums')[i]!.id, byLayer('bass')[(i + 1) % TUNING.perLayer]!.id, byLayer('melody')[(i + 2) % TUNING.perLayer]!.id, byLayer('voice')[(i + 3) % TUNING.perLayer]!.id] as [string, string, string, string],
+    // Secrets 1-4 use offsets (0,1,2,3) and are unchanged; 5-8 use (0,3,4,1) shifted by 4 so every set of four is different.
+    creatureIds: (i < 4
+      ? [byLayer('drums')[i]!.id, byLayer('bass')[(i + 1) % TUNING.perLayer]!.id, byLayer('melody')[(i + 2) % TUNING.perLayer]!.id, byLayer('voice')[(i + 3) % TUNING.perLayer]!.id]
+      : [byLayer('drums')[i % TUNING.perLayer]!.id, byLayer('bass')[(i + 3) % TUNING.perLayer]!.id, byLayer('melody')[(i + 4) % TUNING.perLayer]!.id, byLayer('voice')[(i + 1) % TUNING.perLayer]!.id]) as [string, string, string, string],
     bonusLoopFile: `${d.id}_bonus_${i + 1}.m4a`,
     celebrationId: `cel_${d.id}_${i + 1}`,
   }));

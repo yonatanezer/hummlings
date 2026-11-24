@@ -143,6 +143,7 @@ export const ko: Record<StringKey, string> = {
   'a11y.lessonSkip': '레슨 건너뛰기',
   'a11y.lessonNext': '계속',
   'a11y.levelMap': '레벨 지도',
+  'a11y.hint': '힌트',
   'a11y.freePlay': '자유롭게 놀기',
   'a11y.level': '레벨 {n}',
   'lesson.done': '잘했어요!',

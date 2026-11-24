@@ -29,6 +29,16 @@ const SPECS: Record<string, Spec> = {
   cel_clouds_3: { dance: 'jump', blocks: ['rings', 'bubbles', 'confetti'], colors: ['#5FE3C0', '#D6F0FF', '#FFC857'] },
 };
 
+// Secrets 5-8 of every world: the same world colours with a different dance and effects than secrets 1-4, so each new find looks different.
+const NEXT_DANCE: Record<Dance, Dance> = { wave: 'spin', spin: 'conga', conga: 'jump', jump: 'wave' };
+const NEXT_BLOCKS: Record<string, Spec['blocks'][number]> = { beams: 'lanterns', confetti: 'stars', stars: 'bubbles', bubbles: 'rings', rings: 'beams', lanterns: 'confetti' };
+for (const w of ['pond', 'fair', 'clouds', 'neon', 'frost']) {
+  for (let k = 5; k <= 8; k++) {
+    const base = SPECS[`cel_${w}_${k - 4}`]!;
+    SPECS[`cel_${w}_${k}`] = { dance: NEXT_DANCE[base.dance], blocks: base.blocks.map((b) => NEXT_BLOCKS[b]!), colors: [...base.colors].reverse() };
+  }
+}
+
 const spec = (id: string): Spec => {
   'worklet';
   return SPECS[id] ?? SPECS['cel_pond_1']!;

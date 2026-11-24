@@ -30,21 +30,21 @@ export function computeLayout(W: number, H: number, creatureCountArg?: number, p
   const creatureCount = creatureCountArg ?? TUNING.creaturesPerStage;
   const u = clamp(Math.min(W / 844, H / 390), 0.8, 2.2);
   // The singer menu is as low as it can be: a touch-sized slot plus a little air above the singers (it used to be 35 % of the height, far too much of a phone held sideways).
-  const trayH = clamp(0.27 * H, TUNING.minTouchPt + 20, 170); // big singers: small fingers have to hit and drag them
+  const trayH = clamp(0.33 * H, TUNING.minTouchPt + 20, 190); // big singers: small fingers have to hit and drag them (a 7-year-old found 27 % too small and too low)
   const stageH = H - trayH;
   // The tallest singer (tall body + ears, about 1.5 x size) must fit between the top overlay and the back row of spots.
-  const sizeByTop = (0.48 * H - topInset) / 1.5;
+  const sizeByTop = (0.45 * H - topInset) / 1.5;
   const size = clamp(Math.min(0.32 * H, (0.76 * W) / TUNING.maxSpots, sizeByTop), TUNING.minTouchPt, 200);
   const spots: Pt[] = Array.from({ length: TUNING.maxSpots }, (_, i) => {
     const t = (i + 0.5) / TUNING.maxSpots;
-    return { x: W * (0.12 + 0.76 * t), y: 0.68 * H - 0.12 * H * 4 * t * (1 - t) };
+    return { x: W * (0.12 + 0.76 * t), y: 0.65 * H - 0.12 * H * 4 * t * (1 - t) };
   });
   const tray: Rect = { x: 0, y: stageH, w: W, h: H - stageH };
   const groupGap = 16 * u;
   const per = Math.max(1, Math.round(creatureCount / 4)); // one colour-coded group per layer
   const groups = Math.ceil(creatureCount / per);
   const pad = Math.max(12 * u, padX);
-  const ideal = clamp(0.7 * tray.h, TUNING.minTouchPt, 100);
+  const ideal = clamp(0.7 * tray.h, TUNING.minTouchPt, 130);
   const fit = (W - pad * 2 - (groups - 1) * groupGap) / creatureCount; // slot size at which all creatures fit without scrolling
   const slot = fit >= TUNING.minTouchPt ? Math.min(ideal, fit) : ideal; // phones: keep it big and scroll
   const trayContentW = pad * 2 + creatureCount * slot + (groups - 1) * groupGap;

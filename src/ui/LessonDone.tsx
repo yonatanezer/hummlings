@@ -10,10 +10,10 @@ import { hapticLight } from './haptics';
  * The success card of a level. The art (rays, confetti, the card and its ribbon, three stars that pop in, coins, the big button) is drawn by the scene from `sv.screen`;
  * this layer has the ribbon's title, the "+N" that counts up, and the button, on the same rectangles (core/levelscreens.ts). No reading is needed (the title is for those who can).
  */
-export function LessonDone({ level = 1, onNext }: { level?: LessonLevel; onNext: () => void }) {
+export function LessonDone({ level = 1, stageId = 'pond', onNext }: { level?: LessonLevel; stageId?: string; onNext: () => void }) {
   const { width, height } = useWindowDimensions();
   const D = doneLayout(width, height);
-  const total = lessonTotalCoins(level), steps = lessonSteps(level);
+  const total = lessonTotalCoins(level, stageId), steps = lessonSteps(level, stageId);
   const last = level === LESSON_LEVELS[LESSON_LEVELS.length - 1];
   const [shown, setShown] = useState(0);
   useEffect(() => {

@@ -141,6 +141,7 @@ export const en = {
   'a11y.lessonSkip': 'Skip the lesson',
   'a11y.lessonNext': 'Continue',
   'a11y.levelMap': 'Level map',
+  'a11y.hint': 'Hint',
   'a11y.freePlay': 'Free play',
   'a11y.level': 'Level {n}',
   'lesson.done': 'Well done!',

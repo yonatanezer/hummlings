@@ -959,6 +959,50 @@
       ],
       "bonusLoopFile": "pond_bonus_4.m4a",
       "celebrationId": "cel_pond_4"
+    },
+    {
+      "id": "pond_combo_5",
+      "creatureIds": [
+        "pond_drums_5",
+        "pond_bass_2",
+        "pond_melody_3",
+        "pond_voice_6"
+      ],
+      "bonusLoopFile": "pond_bonus_5.m4a",
+      "celebrationId": "cel_pond_5"
+    },
+    {
+      "id": "pond_combo_6",
+      "creatureIds": [
+        "pond_drums_6",
+        "pond_bass_3",
+        "pond_melody_4",
+        "pond_voice_1"
+      ],
+      "bonusLoopFile": "pond_bonus_6.m4a",
+      "celebrationId": "cel_pond_6"
+    },
+    {
+      "id": "pond_combo_7",
+      "creatureIds": [
+        "pond_drums_1",
+        "pond_bass_4",
+        "pond_melody_5",
+        "pond_voice_2"
+      ],
+      "bonusLoopFile": "pond_bonus_7.m4a",
+      "celebrationId": "cel_pond_7"
+    },
+    {
+      "id": "pond_combo_8",
+      "creatureIds": [
+        "pond_drums_2",
+        "pond_bass_5",
+        "pond_melody_6",
+        "pond_voice_3"
+      ],
+      "bonusLoopFile": "pond_bonus_8.m4a",
+      "celebrationId": "cel_pond_8"
     }
   ]
 }

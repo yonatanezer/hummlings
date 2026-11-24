@@ -1,4 +1,4 @@
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { comboProgress } from '../core/combos';
 import type { GoalId } from '../core/goals';
 import { audibleIds } from '../core/stageState';
@@ -26,7 +26,7 @@ export const GOAL_ICON: Record<GoalId, IconName> = { fullBand: 'goalBand', drumC
 export function ComboBook({ stage, session, discovered, onClose, onReplay }: Props) {
   const { width, height } = useWindowDimensions();
   const w = width * 0.8;
-  const cardW = (w - 24 * 5) / stage.combos.length;
+  const cardW = (w - 24 * 5.5) / 4; // four cards fit; the rest scroll sideways, the half-hidden fifth shows there is more
   const cardH = Math.min(height * 0.36, cardW * 0.75);
   const have = audibleIds(session.state); // singers on stage now: they show in colour on the cards
   const goals = session.goals.progress(session.state, session.discoveredInStage);
@@ -35,7 +35,7 @@ export function ComboBook({ stage, session, discovered, onClose, onReplay }: Pro
     <View style={styles.overlay} accessibilityLabel={t('combo.title')}>
       <View style={[styles.sheet, { width: w, maxHeight: height * 0.92 }]}>
         <View style={styles.close}><IconButton icon="close" label={t('a11y.close')} onPress={onClose} /></View>
-        <View style={styles.row}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
           {stage.combos.map((combo) => {
             const found = discovered.includes(combo.id);
             const n = comboProgress(combo, session.state);
@@ -51,7 +51,7 @@ export function ComboBook({ stage, session, discovered, onClose, onReplay }: Pro
               </View>
             );
           })}
-        </View>
+        </ScrollView>
         <View style={styles.shelf} accessibilityLabel={t('goals.title')}>
           {goals.map((g) => (
             <View key={g.id} style={styles.stickerCol} accessibilityLabel={`${t(`goal.${g.id}` as StringKey)}, ${t('a11y.progress', { n: g.n, m: g.total })}`}>
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10,6,32,0.72)', alignItems: 'center', justifyContent: 'center' },
   sheet: { backgroundColor: COLORS.panel, borderRadius: 28, paddingHorizontal: 24, paddingTop: 64, paddingBottom: 24, justifyContent: 'center' },
   close: { position: 'absolute', top: 6, right: 6, zIndex: 3 }, // inside the corner, above the first row of cards
-  row: { flexDirection: 'row', justifyContent: 'center', gap: 24, alignItems: 'flex-start' },
+  row: { flexDirection: 'row', gap: 24, alignItems: 'flex-start', paddingHorizontal: 4 },
   dot: {},
   shelf: { flexDirection: 'row', justifyContent: 'center', gap: 14, marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   stickerCol: { alignItems: 'center', gap: 6 },

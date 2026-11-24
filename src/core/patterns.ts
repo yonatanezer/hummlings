@@ -226,6 +226,34 @@ export function buildPattern(p: PatternParams): NoteEvent[] {
 export const onsetsOf = (events: NoteEvent[]): number[] =>
   [...new Set(events.map((e) => Math.round(e.beat * 16) / 16))].sort((a, b) => a - b);
 
+/** Secrets 5-8 of a world, each a different feeling: 0 calm (long soft tones), 1 rhythmic (a syncopated groove), 2 magical (falling cascade with an echo), 3 lullaby (a slow rising arpeggio). */
+function buildMoodBonus(chords: Stage['chordLoop'], scale: number[], mood: number, r: () => number): NoteEvent[] {
+  const out: NoteEvent[] = [];
+  for (let bar = 0; bar < bars; bar++) {
+    const pcs = chordPitchClasses(chords[bar]!).filter((p) => scale.includes(p));
+    const o = bar * B;
+    if (mood === 0) {
+      const tones = notesIn(pcs, 67, 81);
+      [0, 1.5, 3].forEach((t, i) => out.push({ beat: o + t, dur: i === 2 ? 1 : 1.5, vel: 0.42 - 0.03 * i, midi: pick(tones, r) }));
+    } else if (mood === 1) {
+      const tones = notesIn(pcs, 72, 84);
+      const hits = [0, 0.75, 1.5, 2.5, 3.25]; // the same off-beat groove every bar
+      hits.forEach((t, i) => out.push({ beat: o + t, dur: 0.2, vel: i === 0 ? 0.8 : 0.55, midi: tones[(i * 2) % tones.length]! }));
+    } else if (mood === 2) {
+      const tones = notesIn(pcs, 70, 92).sort((a, b) => b - a);
+      for (let i = 0; i < 8; i++) {
+        const midi = tones[i % tones.length]!;
+        out.push({ beat: o + i * 0.5, dur: 0.45, vel: 0.62 - i * 0.03, midi });
+        out.push({ beat: o + i * 0.5 + 0.25, dur: 0.25, vel: 0.22, midi }); // a quiet echo
+      }
+    } else {
+      const tones = notesIn(pcs, 69, 84).sort((a, b) => a - b);
+      [0, 1.5, 3].forEach((t, i) => out.push({ beat: o + t, dur: i === 2 ? 1 : 1.4, vel: 0.4 + 0.08 * i, midi: tones[i % tones.length]! }));
+    }
+  }
+  return out.filter((e) => e.beat < B * bars);
+}
+
 /** Bonus loops for combos: bright chord-tone sparkle over the chord loop, distinct per index. */
 export function buildBonusPattern(stage: Pick<Stage, 'chordLoop' | 'key'>, index: number, seed: number): NoteEvent[] {
   const chords = [...stage.chordLoop].sort((a, b) => a.bar - b.bar);
@@ -233,6 +261,7 @@ export function buildBonusPattern(stage: Pick<Stage, 'chordLoop' | 'key'>, index
   const out: NoteEvent[] = [];
   const scale = scalePitchClasses(stage.key);
   const pool = notesIn(scale, 74, 86);
+  if (index >= 4) return buildMoodBonus(chords, scale, index - 4, r);
   for (let bar = 0; bar < bars; bar++) {
     const tones = notesIn(chordPitchClasses(chords[bar]!).filter((p) => scale.includes(p)), 74, 86);
     const o = bar * B;

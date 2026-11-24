@@ -496,6 +496,13 @@ export function drawScene(sk: SkiaApi, c: Canvas, s: SceneInput) {
     for (const g of s.lesson.ghosts) {
       const cr = byId[g.id], f = l.spots[g.spot];
       if (!cr || !f) continue;
+      if (s.lesson.clue === 'color') { // only the colour of its group is known: a glowing orb with a ring, floating where the singer will stand
+        const col = LAYER_COLORS[cr.layer], oy = f.y - l.size * 0.5, r = l.size * 0.36;
+        c.drawCircle(f.x, oy, r * 2, radialPaint(sk, f.x, oy, r * 2, [col, '#00000000'], 0.3 + 0.25 * gp));
+        c.drawCircle(f.x, oy, r * (0.95 + 0.08 * gp), paint(sk, col, 0.55 + 0.2 * gp));
+        c.drawCircle(f.x, oy, r * (0.95 + 0.08 * gp), paint(sk, '#FFFFFF', 0.85, STROKE, 3));
+        continue;
+      }
       drawCreature(sk, c, cr, f.x, f.y, l.size, { ...IDLE_POSE, sat: 0, level: 0, eyes: 0, alpha: 0.34 + 0.16 * gp });
     }
   }
