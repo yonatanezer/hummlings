@@ -14,6 +14,7 @@ import { t } from '../i18n';
 import { useLang } from '../i18n/useLang';
 import { IconButton } from '../ui/IconButton';
 import { useParentalGate } from '../ui/ParentalGate';
+import { useVideoSave } from '../ui/VideoSave';
 import { SceneCanvas, useSceneValues } from '../ui/SceneCanvas';
 import { COLORS } from '../ui/theme';
 
@@ -31,6 +32,7 @@ export function PlayerScreen({ song, onBack }: { song: Song; onBack: () => void 
   const [ready, setReady] = useState(false);
   const { ask, gate } = useParentalGate();
   const prev = useRef<Set<string>>(new Set());
+  const video = useVideoSave(() => { engine.stop(); setPlaying(false); });
 
   const play = () => {
     const provider = songProvider(stage, song);
@@ -79,9 +81,11 @@ export function PlayerScreen({ song, onBack }: { song: Song; onBack: () => void 
           <IconButton icon={playing ? 'pause' : 'play'} label={playing ? t('a11y.pause') : t('a11y.play')} onPress={() => { if (playing) { engine.stop(); setPlaying(false); } else play(); }} />
           <IconButton icon="share" label={t('a11y.share')} onPress={() => ask(() => void exportSong(engine, stage, song))} />
           <IconButton icon="download" label={t('rec.saveDevice')} onPress={() => ask(() => void saveSongToDevice(engine, stage, song))} />
+          {video.available && <IconButton icon="film" label={t('video.save')} onPress={() => ask(() => void video.start(song))} />}
         </View>
       </View>
       {!ready && <View style={StyleSheet.absoluteFill} />}
+      {video.ui}
       {gate}
     </View>
   );

@@ -11,7 +11,7 @@ import { encodeWav } from '../core/wav';
 export type ExportResult = 'shared' | 'saved' | 'cancelled' | 'storage' | 'unavailable' | 'error';
 
 /** A file name every share target and file system accepts: default names ("Song 3" / "שיר 3") become "Song 3"; typed names keep their letters but lose characters that are not allowed, and an empty result falls back to "Song". */
-const fileSafeName = (name: string): string => {
+export const fileSafeName = (name: string): string => {
   const n = defaultNameNumber(name);
   if (n !== null) return `Song ${n}`;
   const cleaned = name.replace(/\p{Cc}/gu, '').replace(/[\\/:*?"<>|]/g, '_').replace(/[. ]+$/g, '').trim();
@@ -19,7 +19,7 @@ const fileSafeName = (name: string): string => {
 };
 
 /** Renders the song offline (the same code path as playback) into a WAV file in the cache. WAV 48 kHz 16-bit mono. */
-async function renderToFile(engine: AudioEngine, stage: Stage, song: Song): Promise<File | 'storage' | 'error'> {
+export async function renderToFile(engine: AudioEngine, stage: Stage, song: Song): Promise<File | 'storage' | 'error'> {
   try {
     const files = [...stage.creatures.map((c) => c.loopFile), ...stage.combos.map((c) => c.bonusLoopFile)];
     const bank = await engine.decodeBank(files, samplesPerBar(stage.bpm) * stage.loopBars);

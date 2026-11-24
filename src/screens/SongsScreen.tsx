@@ -14,6 +14,7 @@ import { Icon } from '../ui/Icon';
 import { IconButton } from '../ui/IconButton';
 import { WorldIcon } from '../ui/WorldIcon';
 import { useParentalGate } from '../ui/ParentalGate';
+import { useVideoSave } from '../ui/VideoSave';
 import { COLORS } from '../ui/theme';
 
 /** Default names ("Song 3" / "שיר 3") are shown in the current language, whichever language they were recorded in. */
@@ -37,6 +38,7 @@ export function SongsScreen({ onBack, onPlay }: { onBack: () => void; onPlay: (s
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<ExportResult | null>(null);
   const { ask, gate } = useParentalGate();
+  const video = useVideoSave();
   const row = rtl ? 'row-reverse' : 'row';
 
   const share = async (song: Song) => {
@@ -98,12 +100,14 @@ export function SongsScreen({ onBack, onPlay }: { onBack: () => void; onPlay: (s
                 <IconButton icon="pencil" size={56} label={t('songs.rename')} onPress={() => { setRenaming(item.id); setDraft(item.name); }} />
                 <IconButton icon="share" size={56} label={t('songs.share')} onPress={() => ask(() => void share(item))} bg={busy === item.id ? COLORS.accent : undefined} />
                 <IconButton icon="download" size={56} label={t('rec.saveDevice')} onPress={() => ask(() => void saveDev(item))} bg={busy === item.id ? COLORS.accent : undefined} />
+                {video.available && <IconButton icon="film" size={56} label={t('video.save')} onPress={() => ask(() => void video.start(item))} />}
                 <View style={{ marginStart: 28 }}><IconButton icon="trash" size={56} label={t('songs.delete')} color={COLORS.danger} onPress={() => del(item)} /></View>
               </View>
             );
           }}
         />
       )}
+      {video.ui}
       {gate}
     </View>
   );

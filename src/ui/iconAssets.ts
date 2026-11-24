@@ -29,6 +29,7 @@ export const ICON_PNG: Record<IconName, number> = {
   globe: require('../../assets/ui/icons/globe.png'),
   dice: require('../../assets/ui/icons/dice.png'),
   download: require('../../assets/ui/icons/download.png'),
+  film: require('../../assets/ui/icons/film.png'),
   goalBand: require('../../assets/ui/icons/goalBand.png'),
   goalDrums: require('../../assets/ui/icons/goalDrums.png'),
   goalChoir: require('../../assets/ui/icons/goalChoir.png'),

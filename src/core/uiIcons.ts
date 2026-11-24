@@ -4,7 +4,7 @@
  */
 export type IconName =
   | 'back' | 'next' | 'record' | 'stop' | 'combos' | 'note' | 'gear' | 'trash' | 'play' | 'pause' | 'share' | 'close' | 'pencil' | 'lock'
-  | 'sweep' | 'restore' | 'check' | 'full' | 'info' | 'help' | 'volume' | 'vibrate' | 'motion' | 'globe' | 'dice' | 'download' | 'star' | 'mic'
+  | 'sweep' | 'restore' | 'check' | 'full' | 'info' | 'help' | 'volume' | 'vibrate' | 'motion' | 'globe' | 'dice' | 'download' | 'film' | 'star' | 'mic'
   | 'goalBand' | 'goalDrums' | 'goalChoir' | 'goalStage' | 'goalSolo' | 'goalMix' | 'goalSwap' | 'goalCombos';
 
 export type IconShape =
@@ -73,6 +73,8 @@ export const ICON_SHAPES: Record<IconName, IconShape[]> = {
   globe: [S('M12 3a9 9 0 1 0 0.01 0z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18')],
   dice: [S('M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z M8.5 9h.01 M15.5 9h.01 M12 12h.01 M8.5 15h.01 M15.5 15h.01')],
   download: [S('M12 4v11 M7 10l5 5 5-5 M5 20h14')],
+  // save as a video: a film frame with a play wedge
+  film: [S('M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M3 9.5h18 M3 14.5h18'), { kind: 'fill', d: 'M10 10.2v3.6l3.4-1.8z' }],
   // sticker pictograms: no words, one picture per goal
   goalBand: [S('M5 20v-5 M10 20V9 M15 20v-8 M20 20V4', 3)],
   goalDrums: [S('M4 11a8 3 0 1 0 16 0a8 3 0 1 0-16 0 M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6 M7 3l4 5 M17 3l-4 5')],
