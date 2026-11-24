@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GestureTracker, type World } from '../src/core/gestures';
+import { GestureTracker, SCROLL_GAIN, flingStep, type World } from '../src/core/gestures';
 import { computeLayout, spotAt } from '../src/core/layout';
 
 const layout = computeLayout(844, 390);
@@ -48,7 +48,32 @@ describe('gestures', () => {
     g.start(1, slot, 0, world());
     const ev = g.move(1, { x: slot.x - 120, y: slot.y + 2 }, 30, world());
     expect(ev[0]).toMatchObject({ type: 'scroll' });
-    expect((ev[0] as { scrollX: number }).scrollX).toBeCloseTo(120);
+    expect((ev[0] as { scrollX: number }).scrollX).toBeCloseTo(120 * SCROLL_GAIN); // the menu moves faster than the finger
+  });
+  it('a quick swipe that ends while moving throws the menu; a rested finger does not', () => {
+    const slot = layout.slotPos[0]!;
+    const g = new GestureTracker();
+    g.start(1, slot, 0, world());
+    g.move(1, { x: slot.x - 40, y: slot.y }, 20, world());
+    g.move(1, { x: slot.x - 120, y: slot.y }, 40, world());
+    const thrown = g.end(1, { x: slot.x - 120, y: slot.y }, 45, world());
+    expect(thrown).toHaveLength(1);
+    expect(thrown[0]).toMatchObject({ type: 'fling' });
+    expect((thrown[0] as { velocity: number }).velocity).toBeGreaterThan(1000); // the finger moved left: the menu runs on to the right
+    const h = new GestureTracker();
+    h.start(1, slot, 0, world());
+    h.move(1, { x: slot.x - 40, y: slot.y }, 20, world());
+    h.move(1, { x: slot.x - 120, y: slot.y }, 40, world());
+    expect(h.end(1, { x: slot.x - 120, y: slot.y }, 400, world())).toEqual([]); // it rested before the lift
+  });
+  it('a throw glides, slows down and stops at the ends', () => {
+    let r = { x: 100, v: 2000 };
+    for (let i = 0; i < 20; i++) r = flingStep(r.x, r.v, 16, 5000);
+    expect(r.x).toBeGreaterThan(100);
+    expect(r.v).toBeLessThan(2000);
+    expect(r.v).toBeGreaterThan(0);
+    expect(flingStep(4990, 3000, 16, 5000)).toEqual({ x: 5000, v: 0 });
+    expect(flingStep(5, -3000, 16, 5000)).toEqual({ x: 0, v: 0 });
   });
   it('tap on a standing creature = tap; hold 400 ms = long press (no tap afterwards)', () => {
     const stage = [null, 'c1', null, null, null, null];

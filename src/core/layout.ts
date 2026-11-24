@@ -11,6 +11,7 @@ export interface Layout {
   size: number; // creature body box
   spots: Pt[]; // feet position of each of the 6 spots
   tray: Rect;
+  lift: number; // the bottom strip of the tray that stays empty: the singers stand above it, away from the screen edge (an edge swipe there leaves the app)
   slot: number; // tray slot size
   slotPos: Pt[]; // centre of each tray slot, before scrolling
   trayContentW: number;
@@ -24,38 +25,40 @@ const clamp = (v: number, lo: number, hi: number): number => {
 };
 
 /** Geometry of the stage screen (see LAYOUT.md). W x H = safe-area-reduced window in points. */
-export function computeLayout(W: number, H: number, creatureCountArg?: number, padX = 0, topInset = 0): Layout {
+export function computeLayout(W: number, H: number, creatureCountArg?: number, padX = 0, topInset = 0, bottomInset = 0): Layout {
   'worklet'; // also called from the help screen's drawing worklet
   // Default resolved in the body: a default-param expression is not captured into the worklet closure.
   const creatureCount = creatureCountArg ?? TUNING.creaturesPerStage;
   const u = clamp(Math.min(W / 844, H / 390), 0.8, 2.2);
   // The singer menu is as low as it can be: a touch-sized slot plus a little air above the singers (it used to be 35 % of the height, far too much of a phone held sideways).
-  const trayH = clamp(0.33 * H, TUNING.minTouchPt + 20, 190); // big singers: small fingers have to hit and drag them (a 7-year-old found 27 % too small and too low)
+  const lift = clamp(0.055 * H, 14, 24) + clamp(bottomInset, 0, 24); // the singers do not sit on the screen edge: a finger there starts the system swipe that closes the app
+  const trayH = clamp(0.33 * H, TUNING.minTouchPt + 20, 190) + lift; // big singers: small fingers have to hit and drag them (a 7-year-old found 27 % too small and too low)
   const stageH = H - trayH;
   // The tallest singer (tall body + ears, about 1.5 x size) must fit between the top overlay and the back row of spots.
   const sizeByTop = (0.45 * H - topInset) / 1.5;
   const size = clamp(Math.min(0.32 * H, (0.76 * W) / TUNING.maxSpots, sizeByTop), TUNING.minTouchPt, 200);
   const spots: Pt[] = Array.from({ length: TUNING.maxSpots }, (_, i) => {
     const t = (i + 0.5) / TUNING.maxSpots;
-    return { x: W * (0.12 + 0.76 * t), y: 0.65 * H - 0.12 * H * 4 * t * (1 - t) };
+    return { x: W * (0.12 + 0.76 * t), y: 0.65 * H - 0.8 * lift - 0.12 * H * 4 * t * (1 - t) }; // a little higher: the taller menu takes some of the stage
   });
   const tray: Rect = { x: 0, y: stageH, w: W, h: H - stageH };
   const groupGap = 16 * u;
   const per = Math.max(1, Math.round(creatureCount / 4)); // one colour-coded group per layer
   const groups = Math.ceil(creatureCount / per);
   const pad = Math.max(12 * u, padX);
-  const ideal = clamp(0.7 * tray.h, TUNING.minTouchPt, 130);
+  const inner = tray.h - lift; // the part of the menu the singers use
+  const ideal = clamp(0.7 * inner, TUNING.minTouchPt, 130);
   const fit = (W - pad * 2 - (groups - 1) * groupGap) / creatureCount; // slot size at which all creatures fit without scrolling
   const slot = fit >= TUNING.minTouchPt ? Math.min(ideal, fit) : ideal; // phones: keep it big and scroll
   const trayContentW = pad * 2 + creatureCount * slot + (groups - 1) * groupGap;
   const slotPos: Pt[] = Array.from({ length: creatureCount }, (_, i) => ({
     x: pad + slot / 2 + i * slot + Math.floor(i / per) * groupGap,
-    y: tray.y + tray.h * 0.56, // a little below the middle: the air is above the singers, not below
+    y: tray.y + inner * 0.56, // a little below the middle: the air is above the singers, not below
   }));
   // When everything fits, centre the row.
   const offset = trayContentW < W ? (W - trayContentW) / 2 : 0;
   for (const p of slotPos) p.x += offset;
-  return { W, H, u, stageH, size, spots, tray, slot, slotPos, trayContentW, scrollMax: Math.max(0, trayContentW - W), topBar: 56 };
+  return { W, H, u, stageH, size, spots, tray, lift, slot, slotPos, trayContentW, scrollMax: Math.max(0, trayContentW - W), topBar: 56 };
 }
 
 /** Nearest free-or-occupied spot within reach of a drop point, or -1 (drop outside any spot returns to the tray). */

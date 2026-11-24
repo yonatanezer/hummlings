@@ -1,6 +1,6 @@
 // Playable web demo of Hummlings (Canvas 2D + Web Audio) using the real core logic and the real loops.
 import { beatBounce, blinkOpen, breath, hop, onsetPulse } from '../src/core/anim';
-import { GestureTracker, type GestureEvent, type World } from '../src/core/gestures';
+import { GestureTracker, flingStep, type GestureEvent, type World } from '../src/core/gestures';
 import { computeLayout, popupRects, type Layout } from '../src/core/layout';
 import { Session } from '../src/core/session';
 import { TUNING } from '../src/core/tuning';
@@ -494,12 +494,19 @@ function apply(ev: GestureEvent, t: number) {
       break;
     }
     case 'scroll': scrollX = ev.scrollX; break;
+    case 'fling': { // the menu keeps gliding and slows down smoothly
+      const id = ++scrollAnim; let v = ev.velocity, last = performance.now();
+      const step = (now: number) => { if (id !== scrollAnim) return; const dt = Math.min(48, now - last); last = now; const r = flingStep(scrollX, v, dt, layout.scrollMax); scrollX = r.x; v = r.v; if (v !== 0) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+      break;
+    }
   }
 }
 function pt(e: PointerEvent) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 canvas.addEventListener('pointerdown', (e) => {
   if (!ready || !session || playMode || lessonMode === 'done' || lessonMode === 'map') return;
   lessonTouchAt = performance.now();
+  scrollAnim++; // a touch catches a gliding menu
   canvas.setPointerCapture(e.pointerId);
   const t = performance.now();
   if (!reduceMotion) addTap(pt(e).x, pt(e).y, 'press', t);

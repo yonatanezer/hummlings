@@ -47,7 +47,9 @@ export class NativeEngine implements AudioEngine {
       if (e.type === 'began') { this.pause(); this.interrupted.forEach((l) => l()); }
     });
     await AudioManager.setAudioSessionActivity(true);
-    const ctx = new AudioContext({ sampleRate: TUNING.sampleRate });
+    // 'balanced': a normal mixer with a ~20 ms buffer. The library default ('interactive') opens a low-latency MMAP stream with a ~4 ms buffer, which crackles ("sand")
+    // whenever the CPU is busy drawing the stage; this game schedules its music ahead of time, so it does not need that latency.
+    const ctx = new AudioContext({ sampleRate: TUNING.sampleRate, latencyHint: 'balanced' });
     const master = ctx.createGain();
     const shaper = ctx.createWaveShaper();
     shaper.curve = softClipCurve();
@@ -177,7 +179,9 @@ export class NativeEngine implements AudioEngine {
       gain.connect(vol);
       vol.connect(this.master!);
       // Always in phase with the global clock: a late joiner enters at its place in the 4-bar chord loop.
-      src.start(t, (bar % TUNING.loopBars) * bs);
+      // A bar that is scheduled late (the JS thread stalled) would otherwise start now at its beginning, out of step with the other layers: enter at the right place instead.
+      const late = Math.max(0, ctx.currentTime - t);
+      src.start(late > 0 ? ctx.currentTime : t, ((bar % TUNING.loopBars) * bs + late) % (bs * TUNING.loopBars));
       this.voices.set(key, { src, gain, vol });
     };
     for (const [id, v] of this.voices) if (id in plan.gains || v.vol.gain.value !== 1) v.vol.gain.setValueAtTime(plan.gains[id] ?? 1, t);

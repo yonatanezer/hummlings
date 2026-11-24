@@ -4,7 +4,7 @@ import { AccessibilityInfo, AppState, Pressable, ScrollView, StyleSheet, Text, V
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getEngine } from '../audio';
-import { GestureTracker, type GestureEvent, type World } from '../core/gestures';
+import { GestureTracker, flingStep, type GestureEvent, type World } from '../core/gestures';
 import { computeLayout } from '../core/layout';
 import { Session } from '../core/session';
 import { popRate } from '../core/sfx';
@@ -84,7 +84,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
   const [sysReduce, setSysReduce] = useState(false);
   const reduceMotion = progress.settings.reduceMotion || sysReduce;
   const padX = Math.max(insets.left, insets.right) + 8;
-  const layout = useMemo(() => computeLayout(width, height, undefined, padX, insets.top + 66), [width, height, padX, insets.top]);
+  const layout = useMemo(() => computeLayout(width, height, undefined, padX, insets.top + 66, insets.bottom), [width, height, padX, insets.top, insets.bottom]);
   const sv = useSceneValues(stage, layout, reduceMotion);
   const engine = useMemo(() => getEngine(), []);
   const [session] = useState(() => new Session(stage, engine, {}, progress.discoveredCombos, progress.goals));
@@ -481,6 +481,9 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
         sv.scrollX.value = ev.scrollX;
         syncEdges();
         break;
+      case 'fling':
+        flingTray(ev.velocity);
+        break;
     }
   };
 
@@ -490,6 +493,20 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
     const l = layoutRef.current, x = sv.scrollX.value;
     const left = x > 8, right = x < l.scrollMax - 8;
     setEdges((e) => (e.left === left && e.right === right ? e : { left, right }));
+  };
+  /** The menu keeps gliding after a throw and slows down smoothly; a touch stops it (touchFn). */
+  const flingTray = (v0: number) => {
+    cancelAnimationFrame(scrollAnim.current);
+    let v = v0, last = Date.now();
+    const step = () => {
+      const now = Date.now(), dt = Math.min(48, now - last);
+      last = now;
+      const r = flingStep(sv.scrollX.value, v, dt, layoutRef.current.scrollMax);
+      sv.scrollX.value = r.x; v = r.v;
+      syncEdges();
+      if (v !== 0) scrollAnim.current = requestAnimationFrame(step);
+    };
+    scrollAnim.current = requestAnimationFrame(step);
   };
   const scrollTrayTo = (target: number, ms = 380) => {
     cancelAnimationFrame(scrollAnim.current);
@@ -507,6 +524,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
     // Lift/cancel events must always be handled: dropping them while paused left a creature stuck in the "dragged" list, drawn big and forever.
     if ((!ready || paused || lessonRef.current === 'done' || lessonRef.current === 'map') && kind !== 'end' && kind !== 'cancel') return;
     lastTouch.current = Date.now();
+    if (kind === 'start') cancelAnimationFrame(scrollAnim.current); // a touch catches a gliding menu
     if (kind === 'start' && tracker.activeCount === 0 && sv.drags.value.length) sv.drags.value = [];
     if (kind === 'start' && !reduceMotion) { const t0 = sv.timeMs.value, q = e.nativeEvent.changedTouches[0]; if (q) sv.taps.value = [...sv.taps.value.filter((x) => t0 - x.t0 < 1400), { x: q.pageX, y: q.pageY, t0, kind: 'press' }]; }
     const ts = Date.now();

@@ -32,7 +32,7 @@ export class WebEngine implements AudioEngine {
 
   async init(): Promise<void> {
     if (this.ctx) return;
-    this.ctx = new AudioContext({ sampleRate: TUNING.sampleRate });
+    this.ctx = new AudioContext({ sampleRate: TUNING.sampleRate, latencyHint: 'balanced' }); // a bigger buffer: no crackle when the page is busy drawing
     this.master = this.ctx.createGain();
     const shaper = this.ctx.createWaveShaper();
     shaper.curve = softClipCurve() as Float32Array<ArrayBuffer>;
@@ -106,7 +106,8 @@ export class WebEngine implements AudioEngine {
       vol.gain.value = plan.gains[key] ?? 1;
       src.connect(gain); gain.connect(vol); vol.connect(this.master);
       if (this.bassIds.has(key)) this.addBassHarmonics(src, gain);
-      src.start(t, (bar % TUNING.loopBars) * bs); // in phase with the global clock
+      const late = Math.max(0, ctx.currentTime - t); // scheduled late (the page stalled): enter at the right place, not at the start of the loop
+      src.start(late > 0 ? ctx.currentTime : t, ((bar % TUNING.loopBars) * bs + late) % (bs * TUNING.loopBars)); // in phase with the global clock
       this.voices.set(key, { src, gain, vol });
     };
     for (const [id, v] of this.voices) if (id in plan.gains || v.vol.gain.value !== 1) v.vol.gain.setValueAtTime(plan.gains[id] ?? 1, t);

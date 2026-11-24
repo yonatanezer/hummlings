@@ -119,3 +119,17 @@ describe('coach edge cases', () => {
     expect(new Set(taken).size).toBe(6);
   });
 });
+
+describe('the singers stay off the bottom edge', () => {
+  it('the feet stand at least a finger-width of air above the screen edge, more with a system inset', () => {
+    for (const [W, H] of [[844, 390], [667, 375], [1180, 820]] as const) {
+      const l = computeLayout(W, H);
+      const feet = l.tray.y + l.tray.h - l.lift - 10;
+      expect(l.lift).toBeGreaterThanOrEqual(14);
+      expect(H - feet).toBeGreaterThanOrEqual(l.lift + 10 - 1e-6);
+      expect(l.slotPos.every((p) => p.y < feet)).toBe(true);
+      expect(l.spots.every((s) => s.y < l.stageH)).toBe(true); // the spots still stand on the stage, above the menu
+    }
+    expect(computeLayout(844, 390, undefined, 0, 0, 20).lift).toBeGreaterThan(computeLayout(844, 390).lift);
+  });
+});

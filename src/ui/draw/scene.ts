@@ -182,20 +182,20 @@ export function drawTrayStrip(sk: SkiaApi, c: Canvas, s: SceneInput) {
   [0, 1, 2, 3].forEach((g) => {
     const a = l.slotPos[g * per]!, b = l.slotPos[g * per + per - 1]!;
     const layer = stage.creatures[g * per]!.layer;
-    c.drawRRect(sk.RRectXY(rect(a.x - l.slot * 0.55 - s.scrollX, l.tray.y + l.tray.h * 0.08, b.x - a.x + l.slot * 1.1, l.tray.h * 0.84), 22, 22), paint(sk, LAYER_COLORS[layer], 0.2));
-    c.drawRRect(sk.RRectXY(rect(a.x - l.slot * 0.55 - s.scrollX, l.tray.y + l.tray.h * 0.08, b.x - a.x + l.slot * 1.1, l.tray.h * 0.84), 22, 22), paint(sk, LAYER_COLORS[layer], 0.5, STROKE, 2));
-    drawLayerGlyph(sk, c, layer, a.x - l.slot * 0.55 - s.scrollX + 16, l.tray.y + l.tray.h * 0.08 + 17, LAYER_COLORS[layer]); // a picture says which kind of singer this group is
+    c.drawRRect(sk.RRectXY(rect(a.x - l.slot * 0.55 - s.scrollX, l.tray.y + (l.tray.h - l.lift) * 0.08, b.x - a.x + l.slot * 1.1, (l.tray.h - l.lift) * 0.84), 22, 22), paint(sk, LAYER_COLORS[layer], 0.2));
+    c.drawRRect(sk.RRectXY(rect(a.x - l.slot * 0.55 - s.scrollX, l.tray.y + (l.tray.h - l.lift) * 0.08, b.x - a.x + l.slot * 1.1, (l.tray.h - l.lift) * 0.84), 22, 22), paint(sk, LAYER_COLORS[layer], 0.5, STROKE, 2));
+    drawLayerGlyph(sk, c, layer, a.x - l.slot * 0.55 - s.scrollX + 16, l.tray.y + (l.tray.h - l.lift) * 0.08 + 17, LAYER_COLORS[layer]); // a picture says which kind of singer this group is
   });
-  const trayS = Math.min(l.slot * 0.95, (l.tray.h - 8) / 1.3); // leaves a little air above the tallest singer
+  const trayS = Math.min(l.slot * 0.95, (l.tray.h - l.lift - 8) / 1.3); // leaves a little air above the tallest singer
   stage.creatures.forEach((cr, i) => {
     const p = l.slotPos[i]!;
     const standing = s.placed.some((q) => q.id === cr.id);
     const carried = s.drags.some((d) => d.id === cr.id);
     const base: Partial<Pose> = standing || carried ? { sat: 0, alpha: 0.22, mouth: 0, eyes: 1 } : { mouth: 0 };
     const pose = { ...IDLE_POSE, ...base, sx: 1, sy: 1 };
-    drawCreature(sk, c, cr, p.x - s.scrollX, l.tray.y + l.tray.h - 10, trayS, pose);
+    drawCreature(sk, c, cr, p.x - s.scrollX, l.tray.y + l.tray.h - l.lift - 10, trayS, pose);
     if (standing && !carried) { // already on the stage: a small green tick, so "gone" is clear
-      const bx = p.x - s.scrollX + l.slot * 0.28, by = l.tray.y + l.tray.h * 0.3;
+      const bx = p.x - s.scrollX + l.slot * 0.28, by = l.tray.y + (l.tray.h - l.lift) * 0.3;
       c.drawCircle(bx, by, 10, paint(sk, '#5FE3C0'));
       c.drawLine(bx - 4.5, by + 0.5, bx - 1, by + 4, paint(sk, '#10282A', 1, STROKE, 2.6));
       c.drawLine(bx - 1, by + 4, bx + 5, by - 3.5, paint(sk, '#10282A', 1, STROKE, 2.6));
@@ -333,7 +333,7 @@ function drawCoachHand(sk: SkiaApi, c: Canvas, s: SceneInput, cue: CoachCue, byI
     const move = Math.min(1, Math.max(0, (t - 0.15) / 0.6));
     const e = move * move * (3 - 2 * move);
     const x0 = l.W * (dir > 0 ? 0.72 : 0.28), x1 = l.W * (dir > 0 ? 0.28 : 0.72);
-    const x = x0 + (x1 - x0) * e, y = l.tray.y + l.tray.h * 0.45;
+    const x = x0 + (x1 - x0) * e, y = l.tray.y + (l.tray.h - l.lift) * 0.45;
     const fade = t < 0.08 ? t / 0.08 : t > 0.88 ? (1 - t) / 0.12 : 1;
     c.drawLine(x0, y, x, y, paint(sk, '#FFE8A3', 0.55 * fade, STROKE, 7));
   drawHand(sk, c, x, y, l.u * 1.05, (move > 0 && move < 1 ? 1 : 0), fade, l.H);
@@ -384,7 +384,7 @@ function drawLessonVeil(sk: SkiaApi, c: Canvas, s: SceneInput) {
     stage.creatures.forEach((cr, i) => {
       const x = l.slotPos[i]!.x - l.slot * 0.5 - s.scrollX;
       if (x > l.W || x + l.slot < 0) return;
-      const y = l.tray.y + l.tray.h * 0.1, w = l.slot - 3, h = l.tray.h * 0.8;
+      const y = l.tray.y + (l.tray.h - l.lift) * 0.1, w = l.slot - 3, h = (l.tray.h - l.lift) * 0.8;
       if (z.litIds!.includes(cr.id)) {
         c.drawRRect(sk.RRectXY(rect(x, y, w, h), 18, 18), paint(sk, '#FFE066', (0.12 + 0.12 * pulse) * k));
         c.drawRRect(sk.RRectXY(rect(x, y, w, h), 18, 18), paint(sk, '#FFE066', (0.6 + 0.4 * pulse) * k, STROKE, 4));
@@ -398,7 +398,7 @@ function drawLessonVeil(sk: SkiaApi, c: Canvas, s: SceneInput) {
   [0, 1, 2, 3].forEach((g) => {
     const a = l.slotPos[g * per]!, b = l.slotPos[g * per + per - 1]!;
     const layer = stage.creatures[g * per]!.layer;
-    const x = a.x - l.slot * 0.55 - s.scrollX, y = l.tray.y + l.tray.h * 0.08, w = b.x - a.x + l.slot * 1.1, h = l.tray.h * 0.84;
+    const x = a.x - l.slot * 0.55 - s.scrollX, y = l.tray.y + (l.tray.h - l.lift) * 0.08, w = b.x - a.x + l.slot * 1.1, h = (l.tray.h - l.lift) * 0.84;
     if (z.lit && layer === z.lit) {
       c.drawRRect(sk.RRectXY(rect(x, y, w, h), 22, 22), paint(sk, '#FFE066', (0.1 + 0.1 * pulse) * k));
       c.drawRRect(sk.RRectXY(rect(x, y, w, h), 22, 22), paint(sk, '#FFE066', (0.55 + 0.45 * pulse) * k, STROKE, 4));
@@ -643,7 +643,7 @@ export function drawScene(sk: SkiaApi, c: Canvas, s: SceneInput) {
     const cr = byId[r.id];
     if (!cr) continue;
     const i = stage.creatures.indexOf(cr);
-    const to = { x: l.slotPos[i]!.x - s.scrollX, y: l.tray.y + l.tray.h - 10 + trayDy };
+    const to = { x: l.slotPos[i]!.x - s.scrollX, y: l.tray.y + l.tray.h - l.lift - 10 + trayDy };
     const q = hop(r.from, to, (s.timeMs - r.since) / TUNING.hopMs, l.size * 0.4);
     drawCreature(sk, c, cr, q.x, q.y, l.size * (1 - 0.25 * Math.min(1, (s.timeMs - r.since) / TUNING.hopMs)), { ...IDLE_POSE, ...{} });
   }

@@ -16,7 +16,8 @@ export type GestureEvent =
   | { type: 'trayHide' } // swipe down on the singer menu
   | { type: 'trayShow' } // swipe up or tap the handle
   | { type: 'tapEmpty'; p: Pt }
-  | { type: 'scroll'; scrollX: number };
+  | { type: 'scroll'; scrollX: number }
+  | { type: 'fling'; velocity: number }; // the finger left the menu while swiping: it keeps gliding at this speed (px/s, in scroll units)
 
 /** What the gesture layer needs to know about the world. Supplied fresh on every call. */
 export interface World {
@@ -39,7 +40,7 @@ type Touch =
   | { kind: 'pendingTray'; id: string | null; slot: number; start: Pt; startT: number; scrollStart: number }
   | { kind: 'pendingEmpty'; start: Pt }
   | { kind: 'drag'; id: string; from: 'tray' | 'stage'; last: Pt; lastT: number; vy: number; origin?: Pt }
-  | { kind: 'scroll'; start: Pt; scrollStart: number; id: string | null } // id: the free singer under the first touch, may still be picked up
+  | { kind: 'scroll'; start: Pt; scrollStart: number; id: string | null; lastX?: number; lastT?: number; vx?: number } // id: the free singer under the first touch, may still be picked up; vx: finger speed (px/s) for the fling
   | { kind: 'hold'; id: string; startY: number; startVol: number } // long press fired: dragging changes the volume
   | { kind: 'slider'; id: string; start: Pt }
   | { kind: 'popupSolo'; id: string; start: Pt }
@@ -50,6 +51,17 @@ export const TRAY_HANDLE_H = 40; // touch strip at the bottom edge while the men
 const SLOP = 10; // px of movement before a touch stops being a tap
 const TRAY_TAP_SLOP = 18; // a small finger's tap on a menu singer wobbles more than that: up to here it is still a tap (the singer hops onto the stage)
 const TRAY_TAP_BACK = 44; // a tiny drag from the menu that ends back in the menu counts as a tap too
+export const SCROLL_GAIN = 1.4; // the menu moves faster than the finger: 24 singers are a long way on a phone
+const FLING_MIN = 250; // px/s of finger speed at the lift that still throws the menu
+const FLING_STALE_MS = 90; // a finger that rested before lifting does not throw it
+
+/** One frame of the menu gliding after a throw: the speed fades out smoothly; it stops at the ends. */
+export function flingStep(scrollX: number, v: number, dtMs: number, scrollMax: number): { x: number; v: number } {
+  const x = scrollX + (v * dtMs) / 1000;
+  const nv = v * Math.exp(-dtMs / 380);
+  if (x <= 0 || x >= scrollMax) return { x: Math.min(scrollMax, Math.max(0, x)), v: 0 };
+  return { x, v: Math.abs(nv) < 20 ? 0 : nv };
+}
 
 export class GestureTracker {
   private touches = new Map<number, Touch>();
@@ -118,8 +130,8 @@ export class GestureTracker {
           return [{ type: 'pickup', touch, creatureId: s.id, from: 'tray', p }];
         }
         if (w.layout.scrollMax > 0) {
-          this.touches.set(touch, { kind: 'scroll', start: s.start, scrollStart: s.scrollStart, id: s.id });
-          return this.scrollTo(s.scrollStart - dx, w);
+          this.touches.set(touch, { kind: 'scroll', start: s.start, scrollStart: s.scrollStart, id: s.id, lastX: p.x, lastT: t, vx: 0 });
+          return this.scrollTo(s.scrollStart - dx * SCROLL_GAIN, w);
         }
         return [];
       }
@@ -145,7 +157,9 @@ export class GestureTracker {
           this.touches.set(touch, { kind: 'drag', id: s.id, from: 'tray', last: p, lastT: t, vy: 0 });
           return [{ type: 'scroll', scrollX: s.scrollStart }, { type: 'pickup', touch, creatureId: s.id, from: 'tray', p }];
         }
-        return this.scrollTo(s.scrollStart - (p.x - s.start.x), w);
+        const dt = Math.max(1, t - (s.lastT ?? t)), vx = (((p.x - (s.lastX ?? p.x)) / dt) * 1000);
+        this.touches.set(touch, { ...s, lastX: p.x, lastT: t, vx: 0.4 * (s.vx ?? 0) + 0.6 * vx });
+        return this.scrollTo(s.scrollStart - (p.x - s.start.x) * SCROLL_GAIN, w);
       }
       case 'drag': {
         const dt = Math.max(1, t - s.lastT);
@@ -158,7 +172,7 @@ export class GestureTracker {
     }
   }
 
-  end(touch: number, p: Pt, _t: number, w: World): GestureEvent[] {
+  end(touch: number, p: Pt, t: number, w: World): GestureEvent[] {
     const s = this.touches.get(touch);
     this.touches.delete(touch);
     if (!s) return [];
@@ -167,6 +181,10 @@ export class GestureTracker {
       case 'pendingEmpty': return [{ type: 'tapEmpty', p }];
       case 'handle': return s.done ? [] : [{ type: 'trayShow' }];
       case 'pendingTray': return s.id ? [{ type: 'trayTap', creatureId: s.id }] : [];
+      case 'scroll': {
+        const v = -(s.vx ?? 0) * SCROLL_GAIN; // the menu moves against the finger
+        return Math.abs(v) >= FLING_MIN && t - (s.lastT ?? t) <= FLING_STALE_MS ? [{ type: 'fling', velocity: v }] : [];
+      }
       case 'popupSolo': {
         if (!w.popup) return [];
         return inRect(popupRects(w.layout, w.popup.spot).solo, p) ? [{ type: 'popupSolo', creatureId: s.id }] : [];
