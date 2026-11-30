@@ -283,7 +283,7 @@ export function drawSongLandmarks(sk: SkiaApi, c: Canvas, stageId: string, l: La
       const k = reduce ? 0.5 : (s % 7) / 1.4;
       if (k < 1) { const x = W * (0.95 - k * 0.5), y = H * (0.05 + k * 0.28); c.drawLine(x, y, x + W * 0.13, y - H * 0.075, paint(sk, col, 0.8 * (1 - k), STROKE, 6)); c.drawCircle(x, y, 8, paint(sk, '#FFFFFF', 1 - k)); }
     } else if (idx === 1) { // a heart-shaped bloom on a pad at the left edge of the water
-      const x = W * 0.265, y = H * 0.955 + (reduce ? 0 : Math.sin(s * 1.1) * 2);
+      const x = W * 0.265, y = H * 0.9 + (reduce ? 0 : Math.sin(s * 1.1) * 2);
       c.drawCircle(x, y, 26, paint(sk, '#2F8A68', 0.95));
       drawSongGlyph(sk, c, 'heart', x, y - 10, 17, col, 1);
     } else if (idx === 2) { // rings spread on the water
