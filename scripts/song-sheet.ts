@@ -2,7 +2,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { computeLayout } from '../src/core/layout';
 import { songByIndex, songLine } from '../src/core/songs';
-import { drawSongBadge, drawSongBanner, drawSongCritter, drawSongCritters, drawSongHatch, drawSongLine, drawSongMeter, drawSongMood } from '../src/ui/draw/songart';
+import { drawSongBadge, drawSongBanner, drawSongCritter, drawSongCritters, drawSongHatch, drawSongLandmarks, drawSongLine, drawSongMeter, drawSongMood } from '../src/ui/draw/songart';
 import { drawComboCard } from '../src/ui/draw/comboCard';
 import { drawScenery } from '../src/ui/draw/scenery';
 import { gradientPaint, rect } from '../src/ui/draw/common';
@@ -11,7 +11,7 @@ import { renderPng } from './render-lib';
 
 (async () => {
   const l = computeLayout(844, 390, undefined, 8, 60), st = loadStages().find((s) => s.id === 'pond')!;
-  const W = 844 * 2, H = 390 * 4 + 200;
+  const W = 844 * 2, H = 390 * 5 + 200;
   const png = await renderPng(W, H, (sk, c) => {
     c.drawRect(rect(0, 0, W, H), gradientPaint(sk, 0, 0, 0, H, ['#141038', '#0A0822']));
     for (let i = 0; i < 8; i++) { const s = songByIndex(i); drawSongBadge(sk, c, s.symbol, s.color, 110 + i * 200, 80, 60, 1); }
@@ -36,6 +36,11 @@ import { renderPng } from './render-lib';
     c.save(); c.translate(0, 320 + 3 * 390 - 20); drawSongCritters(sk, c, 844, 390, 5000, [0, 1, 4, 7].map((i) => songByIndex(i)), 0, false); c.restore();
     // the eight drawings of the pond, one of them half drawn
     for (let i = 0; i < 8; i++) { const sg = songByIndex(i); drawSongLine(sk, c, songLine('pond', i), sg.color, 30 + (i % 4) * 415, H - 190 + Math.floor(i / 4) * 95, 370, 70, i === 5 ? 0.55 : 1, 1, 4); }
+    // the world with all eight songs found: one landmark each (the shooting star and the flash are caught mid-way)
+    c.save(); c.translate(0, H - 195 - 390 * 0 - 0); c.restore();
+    c.save(); c.translate(0, 320 + 3 * 390 + 20); c.clipRect(rect(0, 0, 844, 390), 1, true);
+    c.drawRect(rect(0, 0, 844, 390), gradientPaint(sk, 0, 0, 0, 390, [st.palette.sky, st.palette.floor]));
+    drawScenery(sk, c, st.id, l, st.palette, 2000, 'all'); drawSongLandmarks(sk, c, 'pond', l, [0, 1, 2, 3, 4, 5, 6, 7], 1000, false); c.restore();
     // book cards: found and not found
     [true, false].forEach((found, k) => { c.save(); c.translate(844 + 40 + k * 380, 320 + 2 * 390 + 60); drawComboCard(sk, c, st, st.combos[6 + k]!, 340, 130, found, [], found ? st.creatures.find((q) => !(st.combos[6]!.creatureIds as readonly string[]).includes(q.id))!.id : undefined); c.restore(); });
   });

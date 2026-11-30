@@ -10,7 +10,7 @@ import { IDLE_POSE, bodyDims, drawCreature, type Pose } from './creature';
 import { gradientPaint, mix, freshPaint, paint, radialPaint, STROKE, type Canvas, type SkiaApi, rect } from './common';
 import { coinArt, drawFloorRing, drawHand, qa, sparkle, unit, drawLevelMapScreen, drawDoneScreen, drawIntroScreen, drawBurstRing } from './levelart';
 import { drawCelebration, danceOffset } from './celebrations';
-import { drawSongBanner, drawSongCritters, drawSongGlyph, drawSongHatch, drawSongLine, drawSongMeter, drawSongMood } from './songart';
+import { drawSongBanner, drawSongCritters, drawSongGlyph, drawSongHatch, drawSongLandmarks, drawSongLine, drawSongMeter, drawSongMood } from './songart';
 import { drawComboBanner, drawDecor, drawFloatingNotes, drawScenery, drawTaps, type TapEffect } from './scenery';
 import { popupRects } from '../../core/layout';
 import type { SkImage, SkPicture } from '@shopify/react-native-skia';
@@ -38,6 +38,7 @@ export interface SceneInput {
   hintSlot: number;
   coach?: CoachCue | null; // the wordless coach: a hand that shows the next step
   taps?: TapEffect[]; // tap-the-scenery effects
+  foundSongs?: number[]; // the secrets of this world that were found: each one wakes something in the landscape
   reward?: { progress: number; song?: { symbol: string; color: string } } | null; // ring that fills while a complete secret combo is being held
   backdrop?: SkPicture | null; // pre-recorded static sky/scenery (app only; headless renders draw it directly)
   trayPicture?: SkPicture | null; // pre-recorded singer menu (app only; headless renders draw it directly)
@@ -470,6 +471,7 @@ export function drawScene(sk: SkiaApi, c: Canvas, s: SceneInput) {
   if (stage.id === 'pond' || stage.id === 'neon' || stage.id === 'clouds') drawStars(sk, c, l, s.timeMs); // night worlds only: stars in the fair or the snow looked like noise
   drawScenery(sk, c, stage.id, l, stage.palette, s.timeMs, 'live');
   drawDecor(sk, c, stage.id, l, stage.palette, s.timeMs, s.reduceMotion ? 0 : s.beat);
+  if (s.foundSongs && s.foundSongs.length) drawSongLandmarks(sk, c, stage.id, l, s.foundSongs, s.timeMs, s.reduceMotion);
   const byId: Record<string, Creature> = {};
   for (const cr of stage.creatures) byId[cr.id] = cr;
   const danceIds = s.celebration ? s.celebration.creatureIds : [];
@@ -557,7 +559,7 @@ export function drawScene(sk: SkiaApi, c: Canvas, s: SceneInput) {
   if (s.celebration?.song) { // the song wakes the world: the stage takes the mood of the secret that plays
     const cb = s.beat - s.celebration.startBeat, total = TUNING.celebrationBars * TUNING.beatsPerBar;
     drawSongMood(sk, c, l, s.celebration.song.mood, s.celebration.song.color, s.timeMs, s.beat, Math.min(1, Math.max(0, cb) / 2, Math.max(0, total - cb) / 2), s.reduceMotion);
-    if (s.celebration.song.line) drawSongLine(sk, c, s.celebration.song.line, s.celebration.song.color, l.W * 0.16, l.stageH * 0.2, l.W * 0.68, l.stageH * 0.2, Math.min(1, Math.max(0, cb) / (total - 3)), Math.min(1, Math.max(0, total - cb) / 1.5), Math.max(3, l.size * 0.05)); // the song draws its own line across the sky
+    if (s.celebration.song.line) drawSongLine(sk, c, s.celebration.song.line, s.celebration.song.color, l.W * 0.16, l.stageH * 0.26, l.W * 0.68, l.stageH * 0.14, Math.min(1, Math.max(0, cb) / (total - 3)), Math.min(1, Math.max(0, total - cb) / 1.5), Math.max(3, l.size * 0.05), { symbol: s.celebration.song.symbol }); // the song draws its own line across the sky
   }
   if (s.celebration) drawCelebration(sk, c, s.celebration.celebrationId, l, stage.palette, s.timeMs, s.beat - s.celebration.startBeat, s.reduceMotion);
 

@@ -159,6 +159,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
     const lvl = kindOf(stage.id, levelRef.current), st = session.state;
     return lvl === 1 ? lessonStep(stage, st.spots) : lvl === 2 ? level2Step(st.spots, st.muted, silencedRef.current) : lvl === 3 ? level3Step(st.spots, st.volume, st.solo, quietRef.current) : lvl === 4 ? level4Step(swapsRef.current) : level5Step(stage, st.spots, comboFoundRef.current);
   }, [stage, session]);
+  useEffect(() => { sv.foundSongs.value = stage.combos.map((cb, i) => (progress.discoveredCombos.includes(cb.id) ? i : -1)).filter((i) => i >= 0); }, [sv, stage, progress.discoveredCombos]);
   const variantRef = useRef(''); // "my song": the personal version that stood on stage at the last bar
   const lampsMeta = useRef({ key: '', since: 0 }).current;
   /** Find levels: the badge of the secret that is looked for and its "how close" lamps. */

@@ -228,7 +228,7 @@ function frame(t: number) {
   const input: SceneInput = {
     layout, stage,
     placed: st.spots.flatMap((id, spot) => { if (!id) return []; const a = placedAnim.get(id); return [{ id, spot, since: a?.since ?? -1e6, from: a?.from ?? layout.spots[spot]! }]; }),
-    muted, solo: st.solo, drags, returning, scrollX, beat, timeMs: t, reduceMotion, celebration: celeb,
+    muted, solo: st.solo, drags, returning, scrollX, beat, timeMs: t, reduceMotion, celebration: celeb, foundSongs: stage.combos.map((cb, i) => (found.has(cb.id) ? i : -1)).filter((i) => i >= 0),
     hint: hint && ready && drags.length === 0 && st.spots.every((x) => !x), hintSlot: 0, recordingBeat: null,
     popup: pu, trayK, reward: rewardP, taps, volumes: st.volume, coach, lesson: lessonView, screen: screenView,
   };

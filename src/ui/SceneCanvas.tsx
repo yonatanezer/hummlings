@@ -29,6 +29,7 @@ export interface SceneValues {
   popup: SharedValue<SceneInput['popup']>;
   trayK: SharedValue<number>;
   reward: SharedValue<SceneInput['reward']>;
+  foundSongs: SharedValue<number[]>;
   taps: SharedValue<NonNullable<SceneInput['taps']>>;
   volumes: SharedValue<Record<string, number>>;
   reduceMotion: SharedValue<boolean>;
@@ -55,6 +56,7 @@ export function useSceneValues(stage: Stage, layout: Layout, reduceMotion: boole
     popup: useSharedValue<SceneInput['popup']>(null),
     trayK: useSharedValue(1),
     reward: useSharedValue<SceneInput['reward']>(null),
+    foundSongs: useSharedValue<number[]>([]),
     taps: useSharedValue<NonNullable<SceneInput['taps']>>([]),
     volumes: useSharedValue<Record<string, number>>({}),
     reduceMotion: useSharedValue(reduceMotion),
@@ -176,7 +178,7 @@ export function SceneCanvas({ sv, width, height }: { sv: SceneValues; width: num
     const input: SceneInput = {
       layout: sv.layout.value, stage: sv.stage.value, placed: sv.placed.value, muted: sv.muted.value, solo: sv.solo.value,
       drags: sv.drags.value, returning: sv.returning.value, scrollX: sv.scrollX.value, beat: sv.beat.value, timeMs: clock.value,
-      reduceMotion: sv.reduceMotion.value, celebration: sv.celebration.value, hint: sv.hint.value, hintSlot: sv.hintSlot.value, coach: sv.coach.value, lesson: sv.lesson.value, screen: sv.screen.value, popup: sv.popup.value, backdrop: backdropLayer.value.pic, trayPicture: trayLayer.value.pic, backdropImage: backdropLayer.value.img, trayImage: trayLayer.value.img, trayStrip: trayLayer.value.strip, trayStripRatio: trayLayer.value.r, pixelRatio: ratio, trayK: sv.trayK.value, reward: sv.reward.value, taps: sv.taps.value, volumes: sv.volumes.value, recordingBeat: null,
+      reduceMotion: sv.reduceMotion.value, celebration: sv.celebration.value, hint: sv.hint.value, hintSlot: sv.hintSlot.value, coach: sv.coach.value, lesson: sv.lesson.value, screen: sv.screen.value, popup: sv.popup.value, backdrop: backdropLayer.value.pic, trayPicture: trayLayer.value.pic, backdropImage: backdropLayer.value.img, trayImage: trayLayer.value.img, trayStrip: trayLayer.value.strip, trayStripRatio: trayLayer.value.r, pixelRatio: ratio, trayK: sv.trayK.value, reward: sv.reward.value, foundSongs: sv.foundSongs.value, taps: sv.taps.value, volumes: sv.volumes.value, recordingBeat: null,
     };
     const rec = Skia.PictureRecorder();
     const canvas = rec.beginRecording(Skia.XYWHRect(0, 0, width, height));
