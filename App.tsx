@@ -1,10 +1,11 @@
 import { screenView, track } from './src/app/analytics';
 import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, I18nManager, Text, View } from 'react-native';
+import { AppState, BackHandler, I18nManager, Platform, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as Localization from 'expo-localization';
 import { StatusBar } from 'expo-status-bar';
+import * as NavigationBar from 'expo-navigation-bar';
 import { getStage, STAGES } from './src/content';
 import { getPurchases } from './src/app/purchases';
 import { ProgressProvider, useProgress } from './src/app/progress';
@@ -44,6 +45,15 @@ function Root() {
   }, [progress.settings.language]);
   useEffect(() => { screenView(route.name === 'stage' ? `stage:${route.stageId}` : route.name); }, [route]);
   useEffect(() => { I18nManager.allowRTL(false); I18nManager.forceRTL(false); }, []);
+  // Android: the whole screen belongs to the game: the bottom navigation bar hides (a swipe from the edge shows it for a moment) and comes back hidden when the app returns.
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const hide = () => { void NavigationBar.setVisibilityAsync('hidden').catch(() => {}); };
+    hide();
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') hide(); });
+    const vis = NavigationBar.addVisibilityListener(({ visibility }) => { if (visibility === 'visible') setTimeout(hide, 2500); });
+    return () => { sub.remove(); vis.remove(); };
+  }, []);
 
   // Refunded purchases lock again on the next launch; offline (null) keeps the cached entitlement.
   useEffect(() => {
