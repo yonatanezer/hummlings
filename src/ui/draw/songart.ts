@@ -63,6 +63,54 @@ export function drawSongBadge(sk: SkiaApi, c: Canvas, symbol: string, color: str
   drawSongGlyph(sk, c, symbol, x, y, R * 0.56, color, alpha);
 }
 
+/** What makes each song's creature look like itself: ears, tufts, puffs or spikes behind the body (the symbol is on the stalk). */
+function critterExtras(sk: SkiaApi, c: Canvas, symbol: string, color: string, x: number, by: number, r: number, alpha: number) {
+  'worklet';
+  const p = paint(sk, color, alpha), d = paint(sk, '#1A1249', 0.3 * alpha, STROKE, Math.max(1, r * 0.05));
+  if (symbol === 'star') { poly(sk, c, [x - r * 0.9, by - r * 0.2, x - r * 0.75, by - r * 1.15, x - r * 0.25, by - r * 0.7], p); poly(sk, c, [x + r * 0.9, by - r * 0.2, x + r * 0.75, by - r * 1.15, x + r * 0.25, by - r * 0.7], p); }
+  else if (symbol === 'heart') { c.drawCircle(x - r * 0.72, by - r * 0.72, r * 0.34, p); c.drawCircle(x + r * 0.72, by - r * 0.72, r * 0.34, p); }
+  else if (symbol === 'drop') { c.drawOval(rect(x - r * 1.28, by - r * 0.1, r * 0.55, r * 0.8), p); c.drawOval(rect(x + r * 0.73, by - r * 0.1, r * 0.55, r * 0.8), p); }
+  else if (symbol === 'leaf') { c.save(); c.rotate(-35, x - r * 0.9, by - r * 0.4); c.drawOval(rect(x - r * 1.5, by - r * 0.65, r * 0.9, r * 0.45), p); c.restore(); c.save(); c.rotate(35, x + r * 0.9, by - r * 0.4); c.drawOval(rect(x + r * 0.6, by - r * 0.65, r * 0.9, r * 0.45), p); c.restore(); }
+  else if (symbol === 'cloud') { for (const [dx, dy, k] of [[-0.95, 0.05, 0.4], [0.95, 0.05, 0.4], [-0.6, -0.8, 0.36], [0.6, -0.8, 0.36], [0, 0.95, 0.4]] as const) c.drawCircle(x + r * dx, by + r * dy, r * k, p); }
+  else if (symbol === 'bolt') { poly(sk, c, [x - r * 0.95, by - r * 0.1, x - r * 1.35, by - r * 0.35, x - r * 1.05, by + r * 0.05, x - r * 1.3, by + r * 0.35, x - r * 0.9, by + r * 0.3], p); poly(sk, c, [x + r * 0.95, by - r * 0.1, x + r * 1.35, by - r * 0.35, x + r * 1.05, by + r * 0.05, x + r * 1.3, by + r * 0.35, x + r * 0.9, by + r * 0.3], p); }
+  else if (symbol === 'spark') { star(sk, c, x - r * 1.1, by - r * 0.55, r * 0.3, 4, 0.3, p); star(sk, c, x + r * 1.1, by - r * 0.55, r * 0.3, 4, 0.3, p); }
+  else { c.drawOval(rect(x + r * 0.55, by - r * 1.0, r * 0.35, r * 0.6), p); c.drawOval(rect(x - r * 0.9, by - r * 1.0, r * 0.35, r * 0.6), p); } // moon: two soft horns
+  c.drawCircle(x, by + r * 1.0, 0, d);
+}
+
+/**
+ * The creature of a secret song: every found secret hatches a small round friend in the colour of the song that wears the symbol of the song on a stalk.
+ * It lives on the map of the world from then on. hop: 0..1 how high it is in its jump; alpha fades it in and out.
+ */
+export function drawSongCritter(sk: SkiaApi, c: Canvas, symbol: string, color: string, x: number, y: number, r: number, hop: number, alpha: number, blink = false) {
+  'worklet';
+  const by = y - r - hop * r * 0.9, sq = hop < 0.15 ? 0.9 : 1; // a little squash on the ground
+  c.drawOval(rect(x - r * (0.9 - 0.3 * hop), y - r * 0.12, r * (1.8 - 0.6 * hop), r * 0.26), paint(sk, '#000000', 0.28 * alpha));
+  // feet
+  c.drawOval(rect(x - r * 0.62, by + r * 0.72 * sq, r * 0.5, r * 0.3), paint(sk, color, alpha));
+  c.drawOval(rect(x + r * 0.12, by + r * 0.72 * sq, r * 0.5, r * 0.3), paint(sk, color, alpha));
+  // a stalk that carries the symbol of the song
+  c.drawLine(x, by - r * 0.8 * sq, x + r * 0.1, by - r * 1.35, paint(sk, color, alpha, STROKE, Math.max(2, r * 0.12)));
+  c.drawCircle(x + r * 0.1, by - r * 1.55, r * 0.46, paint(sk, '#1A1249', 0.95 * alpha));
+  c.drawCircle(x + r * 0.1, by - r * 1.55, r * 0.46, paint(sk, color, alpha, STROKE, Math.max(1.5, r * 0.08)));
+  drawSongGlyph(sk, c, symbol, x + r * 0.1, by - r * 1.55, r * 0.27, color, alpha);
+  critterExtras(sk, c, symbol, color, x, by, r, alpha);
+  // body
+  c.drawOval(rect(x - r, by - r * sq, r * 2, r * 2 * sq), radialPaint(sk, x - r * 0.3, by - r * 0.4, r * 1.6, ['#FFFFFF', color, color], alpha));
+  c.drawOval(rect(x - r, by - r * sq, r * 2, r * 2 * sq), paint(sk, '#1A1249', 0.35 * alpha, STROKE, Math.max(1.5, r * 0.07)));
+  c.drawOval(rect(x - r * 0.55, by + r * 0.1, r * 1.1, r * 0.7 * sq), paint(sk, '#FFFFFF', 0.28 * alpha)); // belly
+  // face
+  if (blink || symbol === 'moon') { // the moon creature is always sleepy
+    c.drawLine(x - r * 0.5, by - r * 0.1, x - r * 0.2, by - r * 0.1, paint(sk, '#1A1249', alpha, STROKE, Math.max(1.5, r * 0.09)));
+    c.drawLine(x + r * 0.2, by - r * 0.1, x + r * 0.5, by - r * 0.1, paint(sk, '#1A1249', alpha, STROKE, Math.max(1.5, r * 0.09)));
+  } else {
+    c.drawCircle(x - r * 0.35, by - r * 0.1, r * 0.17, paint(sk, '#1A1249', alpha)); c.drawCircle(x + r * 0.35, by - r * 0.1, r * 0.17, paint(sk, '#1A1249', alpha));
+    c.drawCircle(x - r * 0.3, by - r * 0.16, r * 0.06, paint(sk, '#FFFFFF', alpha)); c.drawCircle(x + r * 0.4, by - r * 0.16, r * 0.06, paint(sk, '#FFFFFF', alpha));
+  }
+  c.drawCircle(x - r * 0.6, by + r * 0.15, r * 0.13, paint(sk, '#FF8FB0', 0.6 * alpha)); c.drawCircle(x + r * 0.6, by + r * 0.15, r * 0.13, paint(sk, '#FF8FB0', 0.6 * alpha));
+  c.drawOval(rect(x - r * 0.1, by + r * 0.08, r * 0.2, r * 0.14), paint(sk, '#1A1249', alpha)); // a small open mouth: it sings
+}
+
 /**
  * "How close" at the top of a find level: the badge of the song that is looked for, then one lamp per group (drums, bass, melody, voice) in the group's colour.
  * A lamp shines when the right singer of that group stands on the stage. All four: the song is found.
@@ -153,54 +201,6 @@ export function drawSongMood(sk: SkiaApi, c: Canvas, l: Layout, mood: string, co
   }
 }
 
-/** What makes each song's creature look like itself: ears, tufts, puffs or spikes behind the body (the symbol is on the stalk). */
-function critterExtras(sk: SkiaApi, c: Canvas, symbol: string, color: string, x: number, by: number, r: number, alpha: number) {
-  'worklet';
-  const p = paint(sk, color, alpha), d = paint(sk, '#1A1249', 0.3 * alpha, STROKE, Math.max(1, r * 0.05));
-  if (symbol === 'star') { poly(sk, c, [x - r * 0.9, by - r * 0.2, x - r * 0.75, by - r * 1.15, x - r * 0.25, by - r * 0.7], p); poly(sk, c, [x + r * 0.9, by - r * 0.2, x + r * 0.75, by - r * 1.15, x + r * 0.25, by - r * 0.7], p); }
-  else if (symbol === 'heart') { c.drawCircle(x - r * 0.72, by - r * 0.72, r * 0.34, p); c.drawCircle(x + r * 0.72, by - r * 0.72, r * 0.34, p); }
-  else if (symbol === 'drop') { c.drawOval(rect(x - r * 1.28, by - r * 0.1, r * 0.55, r * 0.8), p); c.drawOval(rect(x + r * 0.73, by - r * 0.1, r * 0.55, r * 0.8), p); }
-  else if (symbol === 'leaf') { c.save(); c.rotate(-35, x - r * 0.9, by - r * 0.4); c.drawOval(rect(x - r * 1.5, by - r * 0.65, r * 0.9, r * 0.45), p); c.restore(); c.save(); c.rotate(35, x + r * 0.9, by - r * 0.4); c.drawOval(rect(x + r * 0.6, by - r * 0.65, r * 0.9, r * 0.45), p); c.restore(); }
-  else if (symbol === 'cloud') { for (const [dx, dy, k] of [[-0.95, 0.05, 0.4], [0.95, 0.05, 0.4], [-0.6, -0.8, 0.36], [0.6, -0.8, 0.36], [0, 0.95, 0.4]] as const) c.drawCircle(x + r * dx, by + r * dy, r * k, p); }
-  else if (symbol === 'bolt') { poly(sk, c, [x - r * 0.95, by - r * 0.1, x - r * 1.35, by - r * 0.35, x - r * 1.05, by + r * 0.05, x - r * 1.3, by + r * 0.35, x - r * 0.9, by + r * 0.3], p); poly(sk, c, [x + r * 0.95, by - r * 0.1, x + r * 1.35, by - r * 0.35, x + r * 1.05, by + r * 0.05, x + r * 1.3, by + r * 0.35, x + r * 0.9, by + r * 0.3], p); }
-  else if (symbol === 'spark') { star(sk, c, x - r * 1.1, by - r * 0.55, r * 0.3, 4, 0.3, p); star(sk, c, x + r * 1.1, by - r * 0.55, r * 0.3, 4, 0.3, p); }
-  else { c.drawOval(rect(x + r * 0.55, by - r * 1.0, r * 0.35, r * 0.6), p); c.drawOval(rect(x - r * 0.9, by - r * 1.0, r * 0.35, r * 0.6), p); } // moon: two soft horns
-  c.drawCircle(x, by + r * 1.0, 0, d);
-}
-
-/**
- * The creature of a secret song: every found secret hatches a small round friend in the colour of the song that wears the symbol of the song on a stalk.
- * It lives on the map of the world from then on. hop: 0..1 how high it is in its jump; alpha fades it in and out.
- */
-export function drawSongCritter(sk: SkiaApi, c: Canvas, symbol: string, color: string, x: number, y: number, r: number, hop: number, alpha: number, blink = false) {
-  'worklet';
-  const by = y - r - hop * r * 0.9, sq = hop < 0.15 ? 0.9 : 1; // a little squash on the ground
-  c.drawOval(rect(x - r * (0.9 - 0.3 * hop), y - r * 0.12, r * (1.8 - 0.6 * hop), r * 0.26), paint(sk, '#000000', 0.28 * alpha));
-  // feet
-  c.drawOval(rect(x - r * 0.62, by + r * 0.72 * sq, r * 0.5, r * 0.3), paint(sk, color, alpha));
-  c.drawOval(rect(x + r * 0.12, by + r * 0.72 * sq, r * 0.5, r * 0.3), paint(sk, color, alpha));
-  // a stalk that carries the symbol of the song
-  c.drawLine(x, by - r * 0.8 * sq, x + r * 0.1, by - r * 1.35, paint(sk, color, alpha, STROKE, Math.max(2, r * 0.12)));
-  c.drawCircle(x + r * 0.1, by - r * 1.55, r * 0.46, paint(sk, '#1A1249', 0.95 * alpha));
-  c.drawCircle(x + r * 0.1, by - r * 1.55, r * 0.46, paint(sk, color, alpha, STROKE, Math.max(1.5, r * 0.08)));
-  drawSongGlyph(sk, c, symbol, x + r * 0.1, by - r * 1.55, r * 0.27, color, alpha);
-  critterExtras(sk, c, symbol, color, x, by, r, alpha);
-  // body
-  c.drawOval(rect(x - r, by - r * sq, r * 2, r * 2 * sq), radialPaint(sk, x - r * 0.3, by - r * 0.4, r * 1.6, ['#FFFFFF', color, color], alpha));
-  c.drawOval(rect(x - r, by - r * sq, r * 2, r * 2 * sq), paint(sk, '#1A1249', 0.35 * alpha, STROKE, Math.max(1.5, r * 0.07)));
-  c.drawOval(rect(x - r * 0.55, by + r * 0.1, r * 1.1, r * 0.7 * sq), paint(sk, '#FFFFFF', 0.28 * alpha)); // belly
-  // face
-  if (blink || symbol === 'moon') { // the moon creature is always sleepy
-    c.drawLine(x - r * 0.5, by - r * 0.1, x - r * 0.2, by - r * 0.1, paint(sk, '#1A1249', alpha, STROKE, Math.max(1.5, r * 0.09)));
-    c.drawLine(x + r * 0.2, by - r * 0.1, x + r * 0.5, by - r * 0.1, paint(sk, '#1A1249', alpha, STROKE, Math.max(1.5, r * 0.09)));
-  } else {
-    c.drawCircle(x - r * 0.35, by - r * 0.1, r * 0.17, paint(sk, '#1A1249', alpha)); c.drawCircle(x + r * 0.35, by - r * 0.1, r * 0.17, paint(sk, '#1A1249', alpha));
-    c.drawCircle(x - r * 0.3, by - r * 0.16, r * 0.06, paint(sk, '#FFFFFF', alpha)); c.drawCircle(x + r * 0.4, by - r * 0.16, r * 0.06, paint(sk, '#FFFFFF', alpha));
-  }
-  c.drawCircle(x - r * 0.6, by + r * 0.15, r * 0.13, paint(sk, '#FF8FB0', 0.6 * alpha)); c.drawCircle(x + r * 0.6, by + r * 0.15, r * 0.13, paint(sk, '#FF8FB0', 0.6 * alpha));
-  c.drawOval(rect(x - r * 0.1, by + r * 0.08, r * 0.2, r * 0.14), paint(sk, '#1A1249', alpha)); // a small open mouth: it sings
-}
-
 /**
  * A found secret hatches its creature: after the badge (see drawSongBanner) the creature pops out where the badge stood, hops to the beat until the celebration ends, then walks off towards the map.
  * k: beats since the celebration began; total: its length in beats.
@@ -283,7 +283,7 @@ export function drawSongLandmarks(sk: SkiaApi, c: Canvas, stageId: string, l: La
       const k = reduce ? 0.5 : (s % 7) / 1.4;
       if (k < 1) { const x = W * (0.95 - k * 0.5), y = H * (0.05 + k * 0.28); c.drawLine(x, y, x + W * 0.13, y - H * 0.075, paint(sk, col, 0.8 * (1 - k), STROKE, 6)); c.drawCircle(x, y, 8, paint(sk, '#FFFFFF', 1 - k)); }
     } else if (idx === 1) { // a heart-shaped bloom on a pad at the left edge of the water
-      const x = W * 0.06, y = H * 0.82 + (reduce ? 0 : Math.sin(s * 1.1) * 2);
+      const x = W * 0.265, y = H * 0.955 + (reduce ? 0 : Math.sin(s * 1.1) * 2);
       c.drawCircle(x, y, 26, paint(sk, '#2F8A68', 0.95));
       drawSongGlyph(sk, c, 'heart', x, y - 10, 17, col, 1);
     } else if (idx === 2) { // rings spread on the water
