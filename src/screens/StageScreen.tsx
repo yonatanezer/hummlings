@@ -250,7 +250,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
       if (rw && !session.celebrating) {
         const total = Math.max(1, rw.startBeat - rw.fromBeat);
         const left = Math.max(0, rw.startBeat - sv.beat.value);
-        sv.reward.value = { progress: Math.min(1, Math.max(0, 1 - left / total)) };
+        { const sg = songIdentity(stage, rw.comboId); sv.reward.value = { progress: Math.min(1, Math.max(0, 1 - left / total)), song: { symbol: sg.symbol, color: sg.color } }; }
         const totalBars = Math.max(1, Math.round(total / TUNING.beatsPerBar));
         const done = Math.min(totalBars, Math.floor(totalBars - left / TUNING.beatsPerBar));
         setRewardDots((v) => (v && v.done === done && v.total === totalBars ? v : { done, total: totalBars }));
@@ -627,7 +627,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
       const cur = states.find((q) => q.state === 'current');
       const from = hopFromRef.current;
       hopFromRef.current = 0;
-      sv.screen.value = { kind: 'map', since, level: cur?.level ?? 0, hopFrom: cur && from > 0 && cur.level === from + 1 ? from : !cur && from > 0 ? from : 0, states: states.map((q) => q.state), mapStars: levelMapStars(stage.id, progress.lessonStars), rtl, steps: 0, last: false };
+      sv.screen.value = { kind: 'map', since, level: cur?.level ?? 0, hopFrom: cur && from > 0 && cur.level === from + 1 ? from : !cur && from > 0 ? from : 0, states: states.map((q) => q.state), mapStars: levelMapStars(stage.id, progress.lessonStars), critters: stage.combos.filter((cb) => progress.discoveredCombos.includes(cb.id)).map((cb) => { const sg = songIdentity(stage, cb.id); return { symbol: sg.symbol, color: sg.color }; }), rtl, steps: 0, last: false };
     } else if (lesson === 'done') {
       sv.screen.value = { kind: 'done', since, level, hopFrom: 0, states: [], rtl, steps: lessonSteps(level, stage.id), last: level === LESSON_LEVELS[LESSON_LEVELS.length - 1], stars: kindOf(stage.id, level) === 5 && findIsSearch() ? starsByHelp(helpRef.current.max) : 3 };
     } else if (lesson === 'play') {

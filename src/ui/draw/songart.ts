@@ -151,3 +151,66 @@ export function drawSongMood(sk: SkiaApi, c: Canvas, l: Layout, mood: string, co
     }
   }
 }
+
+/**
+ * The creature of a secret song: every found secret hatches a small round friend in the colour of the song that wears the symbol of the song on a stalk.
+ * It lives on the map of the world from then on. hop: 0..1 how high it is in its jump; alpha fades it in and out.
+ */
+export function drawSongCritter(sk: SkiaApi, c: Canvas, symbol: string, color: string, x: number, y: number, r: number, hop: number, alpha: number, blink = false) {
+  'worklet';
+  const by = y - r - hop * r * 0.9, sq = hop < 0.15 ? 0.9 : 1; // a little squash on the ground
+  c.drawOval(rect(x - r * (0.9 - 0.3 * hop), y - r * 0.12, r * (1.8 - 0.6 * hop), r * 0.26), paint(sk, '#000000', 0.28 * alpha));
+  // feet
+  c.drawOval(rect(x - r * 0.62, by + r * 0.72 * sq, r * 0.5, r * 0.3), paint(sk, color, alpha));
+  c.drawOval(rect(x + r * 0.12, by + r * 0.72 * sq, r * 0.5, r * 0.3), paint(sk, color, alpha));
+  // a stalk that carries the symbol of the song
+  c.drawLine(x, by - r * 0.8 * sq, x + r * 0.1, by - r * 1.35, paint(sk, color, alpha, STROKE, Math.max(2, r * 0.12)));
+  c.drawCircle(x + r * 0.1, by - r * 1.55, r * 0.46, paint(sk, '#1A1249', 0.95 * alpha));
+  c.drawCircle(x + r * 0.1, by - r * 1.55, r * 0.46, paint(sk, color, alpha, STROKE, Math.max(1.5, r * 0.08)));
+  drawSongGlyph(sk, c, symbol, x + r * 0.1, by - r * 1.55, r * 0.27, color, alpha);
+  // body
+  c.drawOval(rect(x - r, by - r * sq, r * 2, r * 2 * sq), radialPaint(sk, x - r * 0.3, by - r * 0.4, r * 1.6, ['#FFFFFF', color, color], alpha));
+  c.drawOval(rect(x - r, by - r * sq, r * 2, r * 2 * sq), paint(sk, '#1A1249', 0.35 * alpha, STROKE, Math.max(1.5, r * 0.07)));
+  c.drawOval(rect(x - r * 0.55, by + r * 0.1, r * 1.1, r * 0.7 * sq), paint(sk, '#FFFFFF', 0.28 * alpha)); // belly
+  // face
+  if (blink) {
+    c.drawLine(x - r * 0.5, by - r * 0.1, x - r * 0.2, by - r * 0.1, paint(sk, '#1A1249', alpha, STROKE, Math.max(1.5, r * 0.09)));
+    c.drawLine(x + r * 0.2, by - r * 0.1, x + r * 0.5, by - r * 0.1, paint(sk, '#1A1249', alpha, STROKE, Math.max(1.5, r * 0.09)));
+  } else {
+    c.drawCircle(x - r * 0.35, by - r * 0.1, r * 0.17, paint(sk, '#1A1249', alpha)); c.drawCircle(x + r * 0.35, by - r * 0.1, r * 0.17, paint(sk, '#1A1249', alpha));
+    c.drawCircle(x - r * 0.3, by - r * 0.16, r * 0.06, paint(sk, '#FFFFFF', alpha)); c.drawCircle(x + r * 0.4, by - r * 0.16, r * 0.06, paint(sk, '#FFFFFF', alpha));
+  }
+  c.drawCircle(x - r * 0.6, by + r * 0.15, r * 0.13, paint(sk, '#FF8FB0', 0.6 * alpha)); c.drawCircle(x + r * 0.6, by + r * 0.15, r * 0.13, paint(sk, '#FF8FB0', 0.6 * alpha));
+  c.drawOval(rect(x - r * 0.1, by + r * 0.08, r * 0.2, r * 0.14), paint(sk, '#1A1249', alpha)); // a small open mouth: it sings
+}
+
+/**
+ * A found secret hatches its creature: after the badge (see drawSongBanner) the creature pops out where the badge stood, hops to the beat until the celebration ends, then walks off towards the map.
+ * k: beats since the celebration began; total: its length in beats.
+ */
+export function drawSongHatch(sk: SkiaApi, c: Canvas, l: Layout, symbol: string, color: string, k: number, total: number, reduce: boolean) {
+  'worklet';
+  if (k < 5.2 || k >= total) return;
+  const pop = Math.min(1, (k - 5.2) / 0.8), out = Math.min(1, Math.max(0, total - k) / 1.5);
+  const sc = pop < 1 ? 1 + 0.3 * Math.sin(pop * Math.PI) : 1; // a pop as it hatches
+  const r = Math.min(l.W, l.H) * 0.075 * pop * sc;
+  const x = l.W / 2 - (1 - out) * l.W * 0.2, y = l.stageH * 0.3 + r;
+  if (pop < 1) for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, d = r * (1.2 + 1.2 * pop); c.drawCircle(x + Math.cos(a) * d, y - r + Math.sin(a) * d, 4 * (1 - pop) + 1, paint(sk, color, 1 - pop)); }
+  const ph = k - Math.floor(k);
+  drawSongCritter(sk, c, symbol, color, x, y, r, reduce ? 0 : Math.sin(ph * Math.PI), out, ph > 0.9);
+}
+
+/** The creatures of the found secrets on the map of the world: a row along the bottom, each hopping in its own time. */
+export function drawSongCritters(sk: SkiaApi, c: Canvas, W: number, H: number, t: number, critters: readonly { symbol: string; color: string }[], since: number, reduce: boolean) {
+  'worklet';
+  const n = critters.length;
+  if (n === 0) return;
+  const r = Math.max(14, Math.min(H * 0.055, W * 0.03)), gap = Math.min(r * 3.4, (W * 0.8) / n);
+  for (let i = 0; i < n; i++) {
+    const a = Math.min(1, Math.max(0, (t - since - 300 - i * 90) / 300));
+    if (a <= 0) continue;
+    const x = W / 2 + (i - (n - 1) / 2) * gap, y = H * 0.955;
+    const ph = ((t / 1000) * 0.9 + i * 0.37) % 2; // a hop, then a rest
+    drawSongCritter(sk, c, critters[i]!.symbol, critters[i]!.color, x, y, r, reduce || ph > 1 ? 0 : Math.sin(ph * Math.PI), a, ((t / 1000 + i * 1.3) % 3.2) > 3.05);
+  }
+}

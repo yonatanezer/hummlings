@@ -10,7 +10,7 @@ import { IDLE_POSE, bodyDims, drawCreature, type Pose } from './creature';
 import { gradientPaint, mix, freshPaint, paint, radialPaint, STROKE, type Canvas, type SkiaApi, rect } from './common';
 import { coinArt, drawFloorRing, drawHand, qa, sparkle, unit, drawLevelMapScreen, drawDoneScreen, drawIntroScreen, drawBurstRing } from './levelart';
 import { drawCelebration, danceOffset } from './celebrations';
-import { drawSongBanner, drawSongMeter, drawSongMood } from './songart';
+import { drawSongBanner, drawSongCritters, drawSongGlyph, drawSongHatch, drawSongMeter, drawSongMood } from './songart';
 import { drawComboBanner, drawDecor, drawFloatingNotes, drawScenery, drawTaps, type TapEffect } from './scenery';
 import { popupRects } from '../../core/layout';
 import type { SkImage, SkPicture } from '@shopify/react-native-skia';
@@ -38,7 +38,7 @@ export interface SceneInput {
   hintSlot: number;
   coach?: CoachCue | null; // the wordless coach: a hand that shows the next step
   taps?: TapEffect[]; // tap-the-scenery effects
-  reward?: { progress: number } | null; // ring that fills while a complete secret combo is being held
+  reward?: { progress: number; song?: { symbol: string; color: string } } | null; // ring that fills while a complete secret combo is being held
   backdrop?: SkPicture | null; // pre-recorded static sky/scenery (app only; headless renders draw it directly)
   trayPicture?: SkPicture | null; // pre-recorded singer menu (app only; headless renders draw it directly)
   backdropImage?: SkImage | null; // the backdrop rasterised once per change (app only): replaying its vector ops every frame was a large part of the UI-thread cost
@@ -222,9 +222,10 @@ function drawRewardRing(sk: SkiaApi, c: Canvas, s: SceneInput) {
   c.drawCircle(cx, cy, r, paint(sk, '#1B1340', 0.92));
   c.drawCircle(cx, cy, r - 5, paint(sk, '#FFFFFF', 0.22, STROKE, 7));
   const ov = rect(cx - r + 5, cy - r + 5, (r - 5) * 2, (r - 5) * 2);
-  c.drawArc(ov, -90, Math.max(1, 360 * p), false, paint(sk, '#FFC857', 1, STROKE, 7));
-  const q = sk.PathBuilder.Make();
+  c.drawArc(ov, -90, Math.max(1, 360 * p), false, paint(sk, s.reward!.song ? s.reward!.song.color : '#FFC857', 1, STROKE, 7));
   const sr = r * (0.5 + 0.06 * pulse);
+  if (s.reward!.song) { drawSongGlyph(sk, c, s.reward!.song.symbol, cx, cy, sr * 0.95, s.reward!.song.color, 1, '#1B1340'); return; } // the symbol of the secret that is about to play
+  const q = sk.PathBuilder.Make();
   for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, d = k % 2 ? sr * 0.42 : sr; if (k === 0) q.moveTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d); else q.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d); }
   q.close();
   c.drawPath(q.build(), paint(sk, '#FFE066'));
@@ -614,7 +615,7 @@ export function drawScene(sk: SkiaApi, c: Canvas, s: SceneInput) {
 
   if (!s.reduceMotion) drawFloatingNotes(sk, c, l, stage.creatures, s.placed, s.muted, s.solo, LAYER_COLORS, s.beat, stage.bpm);
   if (s.taps?.length) drawTaps(sk, c, s.taps, s.timeMs);
-  if (s.celebration?.song) drawSongBanner(sk, c, l, s.celebration.song.symbol, s.celebration.song.color, s.beat - s.celebration.startBeat);
+  if (s.celebration?.song) { drawSongBanner(sk, c, l, s.celebration.song.symbol, s.celebration.song.color, s.beat - s.celebration.startBeat); drawSongHatch(sk, c, l, s.celebration.song.symbol, s.celebration.song.color, s.beat - s.celebration.startBeat, TUNING.celebrationBars * TUNING.beatsPerBar, s.reduceMotion); }
   else if (s.celebration) drawComboBanner(sk, c, l, s.beat - s.celebration.startBeat);
   if (s.popup) drawVolumePopup(sk, c, s);
   if (s.reward && !s.celebration) drawRewardRing(sk, c, s);
@@ -667,7 +668,7 @@ export function drawScene(sk: SkiaApi, c: Canvas, s: SceneInput) {
   }
 
   if (s.lesson) drawLessonCounter(sk, c, s);
-  if (s.screen?.kind === 'map') { drawLevelMapScreen(sk, c, l.W, l.H, s.timeMs, s.screen, stage.creatures[0]); return; }
+  if (s.screen?.kind === 'map') { drawLevelMapScreen(sk, c, l.W, l.H, s.timeMs, s.screen, stage.creatures[0]); if (s.screen.critters) drawSongCritters(sk, c, l.W, l.H, s.timeMs, s.screen.critters, s.screen.since, s.reduceMotion); return; }
   if (s.screen?.kind === 'done') { drawDoneScreen(sk, c, l.W, l.H, s.timeMs, s.screen, stage.creatures); return; }
   if (s.screen?.kind === 'intro') drawIntroScreen(sk, c, l, s.timeMs, s.screen);
   if (s.hint && s.drags.length === 0) drawHintHand(sk, c, s, byId);

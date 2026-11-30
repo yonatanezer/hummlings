@@ -15,6 +15,7 @@ export interface ScreenView {
   steps: number; // done: coins earned one by one (one icon each)
   last: boolean; // done: the last level of the world (the button leads to free play)
   mapStars?: number[]; // map: the stars (1-3) under each finished circle (3 when missing)
+  critters?: { symbol: string; color: string }[]; // map: the creatures of the secrets found in this world (they live at the bottom of the map)
   stars?: number; // done: how many of the three stars are gold (1-3, by the help that was used; 3 when missing)
 }
 
