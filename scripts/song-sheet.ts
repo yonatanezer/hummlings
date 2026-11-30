@@ -1,8 +1,8 @@
 // Look sheet of the secret-song art: badges, the "how close" meter, the found banner, the five moods, the book cards. Run: npx tsx scripts/song-sheet.ts
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { computeLayout } from '../src/core/layout';
-import { songByIndex } from '../src/core/songs';
-import { drawSongBadge, drawSongBanner, drawSongCritter, drawSongCritters, drawSongHatch, drawSongMeter, drawSongMood } from '../src/ui/draw/songart';
+import { songByIndex, songLine } from '../src/core/songs';
+import { drawSongBadge, drawSongBanner, drawSongCritter, drawSongCritters, drawSongHatch, drawSongLine, drawSongMeter, drawSongMood } from '../src/ui/draw/songart';
 import { drawComboCard } from '../src/ui/draw/comboCard';
 import { drawScenery } from '../src/ui/draw/scenery';
 import { gradientPaint, rect } from '../src/ui/draw/common';
@@ -34,8 +34,10 @@ import { renderPng } from './render-lib';
     for (let i = 0; i < 8; i++) { const sg = songByIndex(i); drawSongCritter(sk, c, sg.symbol, sg.color, 60 + i * 95, 320 + 2 * 390 + 330, 30, i % 2 ? 0.6 : 0, 1, i === 3); }
     c.save(); c.translate(844, 320 + 2 * 390 + 190); drawSongHatch(sk, c, l, 'heart', '#FF7A9C', 8.5, 16, false); c.restore();
     c.save(); c.translate(0, 320 + 3 * 390 - 20); drawSongCritters(sk, c, 844, 390, 5000, [0, 1, 4, 7].map((i) => songByIndex(i)), 0, false); c.restore();
+    // the eight drawings of the pond, one of them half drawn
+    for (let i = 0; i < 8; i++) { const sg = songByIndex(i); drawSongLine(sk, c, songLine('pond', i), sg.color, 30 + (i % 4) * 415, H - 190 + Math.floor(i / 4) * 95, 370, 70, i === 5 ? 0.55 : 1, 1, 4); }
     // book cards: found and not found
-    [true, false].forEach((found, k) => { c.save(); c.translate(844 + 40 + k * 380, 320 + 2 * 390 + 60); drawComboCard(sk, c, st, st.combos[6 + k]!, 340, 130, found); c.restore(); });
+    [true, false].forEach((found, k) => { c.save(); c.translate(844 + 40 + k * 380, 320 + 2 * 390 + 60); drawComboCard(sk, c, st, st.combos[6 + k]!, 340, 130, found, [], found ? st.creatures.find((q) => !(st.combos[6]!.creatureIds as readonly string[]).includes(q.id))!.id : undefined); c.restore(); });
   });
   mkdirSync('scripts/out', { recursive: true });
   writeFileSync('scripts/out/song-sheet.png', png);

@@ -149,6 +149,7 @@ export const en = {
   'a11y.level': 'Level {n}',
   'lesson.done': 'Well done!',
   'lesson.final': 'Now it\'s your stage!',
+  'song.mine': 'My song!',
   'a11y.record': 'Record',
   'a11y.stopRecord': 'Stop recording',
   'a11y.comboBook': 'Combo book',

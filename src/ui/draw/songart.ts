@@ -214,3 +214,31 @@ export function drawSongCritters(sk: SkiaApi, c: Canvas, W: number, H: number, t
     drawSongCritter(sk, c, critters[i]!.symbol, critters[i]!.color, x, y, r, reduce || ph > 1 ? 0 : Math.sin(ph * Math.PI), a, ((t / 1000 + i * 1.3) % 3.2) > 3.05);
   }
 }
+
+/**
+ * The song as a drawing: every secret has its own line (core/songs.ts songLine). While the secret plays the line is drawn across the sky, note by note;
+ * the finished line is the picture of that song (the book shows it on the card). vals: heights 0..1; progress: 0..1 how much of it is drawn.
+ */
+export function drawSongLine(sk: SkiaApi, c: Canvas, vals: readonly number[], color: string, x: number, y: number, w: number, h: number, progress: number, alpha: number, stroke: number) {
+  'worklet';
+  const n = vals.length;
+  if (n < 2 || progress <= 0 || alpha <= 0) return;
+  const SUB = 8, total = (n - 1) * SUB, upto = Math.max(1, Math.min(total, Math.floor(total * progress)));
+  const b = sk.PathBuilder.Make();
+  let lx = x, ly = y + h * (1 - vals[0]!);
+  b.moveTo(lx, ly);
+  for (let s = 1; s <= upto; s++) {
+    const i = Math.min(n - 2, Math.floor((s - 1) / SUB)), f = (s - i * SUB) / SUB, e = (1 - Math.cos(Math.PI * f)) / 2; // an eased step between two notes
+    lx = x + (w * s) / total; ly = y + h * (1 - (vals[i]! + (vals[i + 1]! - vals[i]!) * e));
+    b.lineTo(lx, ly);
+  }
+  const path = b.build();
+  c.drawPath(path, paint(sk, color, 0.3 * alpha, STROKE, stroke * 3));
+  c.drawPath(path, paint(sk, color, alpha, STROKE, stroke));
+  c.drawPath(path, paint(sk, '#FFFFFF', 0.7 * alpha, STROKE, Math.max(1, stroke * 0.3)));
+  for (let i = 0; i < n; i++) { // a dot on every note that was already reached
+    if (i * SUB > upto) break;
+    c.drawCircle(x + (w * i) / (n - 1), y + h * (1 - vals[i]!), stroke * 0.9, paint(sk, '#FFFFFF', alpha));
+  }
+  if (progress < 1) { c.drawCircle(lx, ly, stroke * 2.6, radialPaint(sk, lx, ly, stroke * 2.6, ['#FFFFFF', '#00000000'], alpha)); c.drawCircle(lx, ly, stroke * 1.2, paint(sk, '#FFFFFF', alpha)); } // the pen
+}

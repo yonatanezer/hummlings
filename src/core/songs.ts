@@ -39,3 +39,43 @@ export function songProximity(stage: Stage, comboIndex: number, spots: readonly 
   const combo = stage.combos[comboIndex] ?? stage.combos[0]!;
   return combo.creatureIds.map((id) => spots.includes(id));
 }
+
+/**
+ * The song as a drawing: a line of 12 heights (0..1) that belongs to this secret alone (the same every time, different for every world and every secret).
+ * Its character follows the mood: calm and lullaby lines move in small steps, rhythmic ones jump, magical ones fall like a cascade.
+ */
+export function songLine(stageId: string, index: number): number[] {
+  'worklet';
+  let seed = 17 + index * 131;
+  for (let i = 0; i < stageId.length; i++) seed = (seed * 31 + stageId.charCodeAt(i)) % 100003;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; // small enough to stay exact in a double
+  rnd(); rnd();
+  const mood = songByIndex(index).mood, n = 12, out: number[] = [];
+  let v = 0.35 + rnd() * 0.3;
+  for (let i = 0; i < n; i++) {
+    if (mood === 'rhythmic') v = i % 2 ? 0.2 + rnd() * 0.25 : 0.6 + rnd() * 0.35;
+    else if (mood === 'magical') v = i % 4 === 0 ? 0.8 + rnd() * 0.2 : Math.max(0.05, v - 0.18 - rnd() * 0.1);
+    else if (mood === 'lullaby') v = 0.5 + 0.38 * Math.sin((i / (n - 1)) * Math.PI * 2 + index) + (rnd() - 0.5) * 0.08;
+    else if (mood === 'calm') v = Math.min(0.9, Math.max(0.1, v + (rnd() - 0.5) * 0.22));
+    else v = 0.5 + 0.3 * Math.sin(i * (0.7 + index * 0.23) + index * 1.9) + (rnd() - 0.5) * 0.35; // bright: a lively wave, its own speed for every secret
+    out.push(Math.min(1, Math.max(0, v)));
+  }
+  return out;
+}
+
+/**
+ * "My song": the child's own version of a secret that was already found. Exactly four singers are on stage, three of them belong to the secret,
+ * and the fourth is another singer of the same group as the one it replaces. Returns the secret and the new singer (null: no such band on stage).
+ */
+export function songVariant(stage: Stage, discovered: readonly string[], spots: readonly (string | null)[]): { comboId: string; creatureId: string } | null {
+  const on = spots.filter((x): x is string => !!x);
+  if (on.length !== 4) return null;
+  const layerOf = (id: string) => stage.creatures.find((c) => c.id === id)?.layer;
+  if (stage.combos.some((c) => c.creatureIds.every((id) => on.includes(id)))) return null; // a real secret, not a version of one
+  for (const combo of stage.combos) {
+    if (!discovered.includes(combo.id)) continue;
+    const missing = combo.creatureIds.filter((id) => !on.includes(id)), extra = on.filter((id) => !(combo.creatureIds as readonly string[]).includes(id));
+    if (missing.length === 1 && extra.length === 1 && layerOf(missing[0]!) === layerOf(extra[0]!)) return { comboId: combo.id, creatureId: extra[0]! };
+  }
+  return null;
+}

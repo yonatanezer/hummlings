@@ -17,6 +17,7 @@ export interface Progress {
   coachRecordDone: boolean; // a recording was started once
   lessonsDone: string[]; // worlds whose first lesson (level 1) was finished or skipped
   coins: number; // earned in levels
+  songVariants: Record<string, string>; // "my song": for a found secret, the singer the child put in place of one of its four (combo id -> creature id)
   lessonStars: Record<string, number>; // the best stars (1-3) earned in a finished level, by level key (levels finished before this was saved count as 3)
 }
 
@@ -44,6 +45,7 @@ export const defaultProgress = (): Progress => ({
   lessonsDone: [],
   coins: 0,
   lessonStars: {},
+  songVariants: {},
 });
 
 /** Tolerant loader: unknown / corrupt data becomes defaults, known fields are kept. */
@@ -73,6 +75,9 @@ export function parseProgress(raw: unknown): Progress {
     coachRecordDone: r.coachRecordDone === true,
     lessonsDone: Array.isArray(r.lessonsDone) ? r.lessonsDone.filter((x) => typeof x === 'string') : [],
     coins: typeof r.coins === 'number' && Number.isFinite(r.coins) ? Math.max(0, Math.floor(r.coins)) : 0,
+    songVariants: r.songVariants && typeof r.songVariants === 'object' && !Array.isArray(r.songVariants)
+      ? Object.fromEntries(Object.entries(r.songVariants).filter(([, v]) => typeof v === 'string'))
+      : {},
     lessonStars: r.lessonStars && typeof r.lessonStars === 'object' && !Array.isArray(r.lessonStars)
       ? Object.fromEntries(Object.entries(r.lessonStars).filter(([, v]) => typeof v === 'number' && v >= 1 && v <= 3).map(([k, v]) => [k, Math.floor(v)]))
       : {},

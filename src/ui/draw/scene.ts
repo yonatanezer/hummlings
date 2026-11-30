@@ -10,7 +10,7 @@ import { IDLE_POSE, bodyDims, drawCreature, type Pose } from './creature';
 import { gradientPaint, mix, freshPaint, paint, radialPaint, STROKE, type Canvas, type SkiaApi, rect } from './common';
 import { coinArt, drawFloorRing, drawHand, qa, sparkle, unit, drawLevelMapScreen, drawDoneScreen, drawIntroScreen, drawBurstRing } from './levelart';
 import { drawCelebration, danceOffset } from './celebrations';
-import { drawSongBanner, drawSongCritters, drawSongGlyph, drawSongHatch, drawSongMeter, drawSongMood } from './songart';
+import { drawSongBanner, drawSongCritters, drawSongGlyph, drawSongHatch, drawSongLine, drawSongMeter, drawSongMood } from './songart';
 import { drawComboBanner, drawDecor, drawFloatingNotes, drawScenery, drawTaps, type TapEffect } from './scenery';
 import { popupRects } from '../../core/layout';
 import type { SkImage, SkPicture } from '@shopify/react-native-skia';
@@ -32,7 +32,7 @@ export interface SceneInput {
   beat: number; // float, -1 before the clock starts
   timeMs: number;
   reduceMotion: boolean;
-  celebration: { celebrationId: string; creatureIds: string[]; startBeat: number; song?: { symbol: string; color: string; mood: string } } | null;
+  celebration: { celebrationId: string; creatureIds: string[]; startBeat: number; song?: { symbol: string; color: string; mood: string; line?: number[] } } | null;
   hint: boolean; // first-run animated hand
   recordingBeat: number | null; // for the REC pulse (null = not recording)
   hintSlot: number;
@@ -557,6 +557,7 @@ export function drawScene(sk: SkiaApi, c: Canvas, s: SceneInput) {
   if (s.celebration?.song) { // the song wakes the world: the stage takes the mood of the secret that plays
     const cb = s.beat - s.celebration.startBeat, total = TUNING.celebrationBars * TUNING.beatsPerBar;
     drawSongMood(sk, c, l, s.celebration.song.mood, s.celebration.song.color, s.timeMs, s.beat, Math.min(1, Math.max(0, cb) / 2, Math.max(0, total - cb) / 2), s.reduceMotion);
+    if (s.celebration.song.line) drawSongLine(sk, c, s.celebration.song.line, s.celebration.song.color, l.W * 0.08, l.stageH * 0.08, l.W * 0.84, l.stageH * 0.3, Math.min(1, Math.max(0, cb) / (total - 3)), Math.min(1, Math.max(0, total - cb) / 1.5), Math.max(3, l.size * 0.05)); // the song draws its own line across the sky
   }
   if (s.celebration) drawCelebration(sk, c, s.celebration.celebrationId, l, stage.palette, s.timeMs, s.beat - s.celebration.startBeat, s.reduceMotion);
 

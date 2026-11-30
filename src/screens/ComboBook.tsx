@@ -15,6 +15,7 @@ interface Props {
   stage: Stage;
   session: Session;
   discovered: string[];
+  variants?: Readonly<Record<string, string>>; // "my song": the singer the child swapped into a found secret
   onClose: () => void;
   onReplay: (comboId: string) => void;
 }
@@ -23,7 +24,7 @@ interface Props {
 export const GOAL_ICON: Record<GoalId, IconName> = { fullBand: 'goalBand', drumCircle: 'goalDrums', choir: 'goalChoir', fullStage: 'goalStage', soloist: 'goalSolo', mixMaster: 'goalMix', swapper: 'goalSwap', twoCombos: 'goalCombos' };
 
 /** Combo book: 3 cards. Undiscovered = silhouette + 4 dots lighting up for creatures currently on stage (honest hint). */
-export function ComboBook({ stage, session, discovered, onClose, onReplay }: Props) {
+export function ComboBook({ stage, session, discovered, variants, onClose, onReplay }: Props) {
   const { width, height } = useWindowDimensions();
   const w = width * 0.8;
   const cardW = (w - 24 * 5.5) / 4; // four cards fit; the rest scroll sideways, the half-hidden fifth shows there is more
@@ -41,7 +42,7 @@ export function ComboBook({ stage, session, discovered, onClose, onReplay }: Pro
             const n = comboProgress(combo, session.state);
             return (
               <View key={combo.id} style={{ width: cardW, alignItems: 'center', gap: 12 }}>
-                <ComboCardArt stage={stage} combo={combo} discovered={found} width={cardW} height={cardH} have={have} />
+                <ComboCardArt stage={stage} combo={combo} discovered={found} width={cardW} height={cardH} have={have} variant={variants?.[combo.id]} />
                 <View style={{ flexDirection: 'row', gap: 8 }} accessibilityLabel={t('a11y.progress', { n, m: 4 })}>
                   {[0, 1, 2, 3].map((i) => (
                     <View key={i} style={[styles.dot, { backgroundColor: found || i < n ? COLORS.glow : 'rgba(255,255,255,0.15)', width: 20, height: 20, borderRadius: 10 }]} />

@@ -1,4 +1,4 @@
-import { songIdentity, songProximity } from '../core/songs';
+import { songIdentity, songLine, songProximity, songVariant } from '../core/songs';
 import { secondsSince, track } from '../app/analytics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
@@ -13,7 +13,7 @@ import { randomBand } from '../core/surprise';
 import { AccentContext } from '../ui/IconButton';
 import { coachKind, pickSlot, pickSpot, pickTapSpot, type CoachCue } from '../core/coach';
 import { audibleIds, emptyStage, nextFreeSpot, swapSpot } from '../core/stageState';
-import { findSpec, findIsSearch, findLit, findWrong, helpTier, kindOf, litDirection, litFirstSlot, selectLevel, starsByHelp, lessonFinishMs, LESSON_LAYERS, LESSON_LEVELS, LESSON_SCROLL_WAIT_MS, QUIET_BELOW, level5Cue, findIsFix, findGhostSpots, level5Missing, level5Plan, level5Step, slotScrollTarget, level4Cue, level4Step, level2Cue, level2Step, level3Cue, level3Step, levelBand, levelMapStates, levelMapStars, bestStars, worldStart, lessonCue, lessonLit, lessonPickable, lessonScrollTarget, lessonStep, lessonSteps, lessonTotalCoins, levelKey, type LessonFx, type LessonLevel } from '../core/lesson';
+import { findIsSearch, findLit, findWrong, helpTier, kindOf, litDirection, litFirstSlot, selectLevel, starsByHelp, lessonFinishMs, LESSON_LAYERS, LESSON_LEVELS, LESSON_SCROLL_WAIT_MS, QUIET_BELOW, level5Cue, findIsFix, findRetarget, findComboIndex, findGhostSpots, level5Missing, level5Plan, level5Step, slotScrollTarget, level4Cue, level4Step, level2Cue, level2Step, level3Cue, level3Step, levelBand, levelMapStates, levelMapStars, bestStars, worldStart, lessonCue, lessonLit, lessonPickable, lessonScrollTarget, lessonStep, lessonSteps, lessonTotalCoins, levelKey, type LessonFx, type LessonLevel } from '../core/lesson';
 import { autoName, defaultNameNumber, warnBars, type Song } from '../core/timeline';
 import { TUNING, barSec } from '../core/tuning';
 import { exportSong, saveSongToDevice, type ExportResult } from '../app/exportSong';
@@ -159,10 +159,12 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
     const lvl = kindOf(stage.id, levelRef.current), st = session.state;
     return lvl === 1 ? lessonStep(stage, st.spots) : lvl === 2 ? level2Step(st.spots, st.muted, silencedRef.current) : lvl === 3 ? level3Step(st.spots, st.volume, st.solo, quietRef.current) : lvl === 4 ? level4Step(swapsRef.current) : level5Step(stage, st.spots, comboFoundRef.current);
   }, [stage, session]);
+  const variantRef = useRef(''); // "my song": the personal version that stood on stage at the last bar
   const lampsMeta = useRef({ key: '', since: 0 }).current;
   /** Find levels: the badge of the secret that is looked for and its "how close" lamps. */
   const songLamps = () => {
-    const song = songIdentity(stage, level5Plan(stage).comboId), lamps = songProximity(stage, findSpec().combo, session.state.spots);
+    findRetarget(stage, session.state.spots); // an invitation level follows the secret the child is closest to
+    const song = songIdentity(stage, level5Plan(stage).comboId), lamps = songProximity(stage, findComboIndex(), session.state.spots);
     const key = lamps.join();
     if (key !== lampsMeta.key) { lampsMeta.key = key; lampsMeta.since = sv.timeMs.value; }
     return { song: { symbol: song.symbol, color: song.color }, lamps, lampsSince: lampsMeta.since };
@@ -205,11 +207,12 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
       onState: () => { visit.maxSingers = Math.max(visit.maxSingers, session.state.spots.filter(Boolean).length); syncScene(); },
       onCelebration: (id, bar) => {
         const combo = stage.combos.find((c) => c.id === id)!;
-        { const song = songIdentity(stage, id); sv.celebration.value = { celebrationId: combo.celebrationId, creatureIds: combo.creatureIds as unknown as string[], startBeat: bar * TUNING.beatsPerBar, song: { symbol: song.symbol, color: song.color, mood: song.mood } }; }
+        { const song = songIdentity(stage, id); sv.celebration.value = { celebrationId: combo.celebrationId, creatureIds: combo.creatureIds as unknown as string[], startBeat: bar * TUNING.beatsPerBar, song: { symbol: song.symbol, color: song.color, mood: song.mood, line: songLine(stage.id, song.index) } }; }
         discover(id); track('combo_found', { stage: stage.id, combo: id, at_s: secondsSince(visit.t0) }); visit.combos++;
         showToast({ icons: ['combos'], text: t('combo.found') });
         hapticSuccess();
         engine.playSfx('combo');
+        if (lessonRef.current === 'play' && kindOf(stage.id, levelRef.current) === 5) findRetarget(stage, session.state.spots);
         if (lessonRef.current === 'play' && kindOf(stage.id, levelRef.current) === 5 && id === level5Plan(stage).comboId) { // level 5: the secret combo was found
           const before = lessonStepNow();
           comboFoundRef.current = true;
@@ -219,7 +222,21 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
       onGoal: (key) => { const inLevel = lessonRef.current === 'play' || lessonRef.current === 'done'; if (inLevel) { update((p) => (p.goals.includes(key) ? p : { ...p, goals: [...p.goals, key] })); return; } /* a level has its own cheer: no sticker banner on top of it */ engine.playSfx('goal'); const gid = key.split(':')[1] as GoalId; showToast({ icons: ['star', GOAL_ICON[gid] ?? 'star'], text: t(`goal.${gid}` as StringKey) }); sv.taps.value = [...sv.taps.value.filter((e) => sv.timeMs.value - e.t0 < 1400), ...[0.25, 0.5, 0.75].map((f) => ({ x: layoutRef.current.W * f, y: layoutRef.current.stageH * 0.3, t0: sv.timeMs.value, kind: 'drop' as const, color: '#FFE066' }))]; update((p) => (p.goals.includes(key) ? p : { ...p, goals: [...p.goals, key] })); },
       onCelebrationEnd: () => { sv.celebration.value = null; },
       onRecordingLimit: () => stopRecording(),
-      onBar: (bar) => { if (session.recorder) setRecBars(bar - session.recorder.startBar + 1); },
+      onBar: (bar) => {
+        if (session.recorder) setRecBars(bar - session.recorder.startBar + 1);
+        // "my song": in free play, a found secret with one singer swapped for another of the same group, held for two bars, is kept as the child's own version
+        const mine = lessonRef.current === null && !session.celebrating ? songVariant(stage, progressRef.current.discoveredCombos, session.state.spots) : null;
+        const key = mine ? `${mine.comboId}|${mine.creatureId}` : '';
+        if (mine && key === variantRef.current && progressRef.current.songVariants[mine.comboId] !== mine.creatureId) {
+          update((p) => ({ ...p, songVariants: { ...p.songVariants, [mine.comboId]: mine.creatureId } }));
+          track('song_variant', { stage: stage.id, combo: mine.comboId });
+          engine.playSfx('goal'); hapticSuccess();
+          showToast({ icons: ['combos', 'star'], text: t('song.mine') });
+          const l = layoutRef.current, sp = Math.max(0, session.state.spots.indexOf(mine.creatureId));
+          sv.taps.value = [...sv.taps.value.filter((e) => sv.timeMs.value - e.t0 < 1400), { x: l.spots[sp]!.x, y: l.spots[sp]!.y - l.size * 0.5, t0: sv.timeMs.value, kind: 'star' }];
+        }
+        variantRef.current = key;
+      },
     });
     (async () => {
       await engine.init();
@@ -399,6 +416,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
         { const t0 = sv.timeMs.value, sp = l.spots[ev.spot]!; sv.taps.value = [...sv.taps.value.filter((e) => t0 - e.t0 < 1400), { x: sp.x, y: sp.y - l.size * 0.3, t0, kind: 'drop', color: lessonOn && kindOf(stage.id, levelRef.current) === 1 ? LAYER_COLORS[LESSON_LAYERS[stepBefore] ?? 'voice'] : stage.palette.glow }]; }
         engine.playSfx('pop', lessonOn ? popRate(stage.key, Math.min(5, stepBefore + 1)) : popRate(stage.key, ev.spot)); // in the lesson every singer sings a higher note than the last
         session.dispatch({ kind: 'drop', creatureId: ev.creatureId, spot: ev.spot });
+        if (lessonOn && kindOf(stage.id, levelRef.current) === 5) findRetarget(stage, session.state.spots);
         if (!progressRef.current.firstDropDone) {
           session.countIn = false;
           update((p) => ({ ...p, firstDropDone: true }));
@@ -710,7 +728,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
           </View>
         );
       })()}
-      {book && <ComboBook stage={stage} session={session} discovered={progress.discoveredCombos} onClose={() => setBook(false)} onReplay={(id) => { track('combo_replay', { stage: stage.id, combo: id }); setBook(false); session.replayCombo(id); }} />}
+      {book && <ComboBook stage={stage} session={session} discovered={progress.discoveredCombos} variants={progress.songVariants} onClose={() => setBook(false)} onReplay={(id) => { track('combo_replay', { stage: stage.id, combo: id }); setBook(false); session.replayCombo(id); }} />}
       {screenReader && ready && (
         <>
           <ScrollView horizontal style={[styles.srTray, { top: layout.tray.y, height: layout.tray.h }]} contentContainerStyle={{ alignItems: 'center' }}>

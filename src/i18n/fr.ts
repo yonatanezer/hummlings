@@ -151,6 +151,7 @@ export const fr: Record<StringKey, string> = {
   "a11y.level": "Niveau {n}",
   "lesson.done": "Bravo !",
   "lesson.final": "À toi la scène !",
+  "song.mine": "Ma chanson !",
   "a11y.record": "Enregistrer",
   "a11y.stopRecord": "Arrêter l'enregistrement",
   "a11y.comboBook": "Livre des combos",

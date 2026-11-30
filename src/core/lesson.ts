@@ -9,16 +9,20 @@ import type { CoachCue } from './coach';
 import { COACH_SPOT_ORDER } from './coach';
 import type { Layout } from './layout';
 import { LAYERS, type Layer, type Stage } from './types';
+import { songByIndex } from './songs';
 
 /**
  * A "find" level (the kind of level 5): a secret combo of four singers; some of them already play (the band), the others (the missing ones) have to be found.
  * `missing`: which of the combo's four singers (0 drums, 1 bass, 2 melody, 3 voice) are missing. `clue`: how a missing one shows on the stage (a grey silhouette of the singer, or only a glow in the colour of its group).
  * `pool`: which singers of the menu can be picked: 'exact' = only the missing ones (guided), 'layer' = every singer of the missing groups (the child has to try), 'all' = the whole menu.
  */
-export interface FindSpec { combo: number; missing: number[]; clue: 'ghost' | 'color'; pool: 'exact' | 'layer' | 'all'; fix?: boolean }
+export interface FindSpec { combo: number; missing: number[]; clue: 'ghost' | 'color'; pool: 'exact' | 'layer' | 'all'; fix?: boolean; invite?: 'bright' | 'any' }
 /**
  * `fix: true` is the "fix the song" variant: the band already stands on the stage in full, but the `missing` places are held by a wrong singer of the same group (no silhouettes).
  * The child listens, finds which singer does not belong and swaps it for the right one from the menu.
+ *
+ * `invite` is the "invitation" variant: there is no single right answer. The stage starts empty and ANY secret of the invited kind is accepted
+ * ('bright': one of the world's four bright songs, 'any': any of the eight). The lamps follow the secret the child is closest to (see findRetarget).
  */
 /** What a level is: its kind (1-5: how it is played and drawn, the five kinds the first world teaches) and, for the "find" kind, its spec. */
 export interface LevelDef { kind: LessonLevel; find?: FindSpec }
@@ -31,7 +35,7 @@ export const WORLD_LEVELS: Record<string, readonly LevelDef[]> = {
     { kind: 5, find: { combo: 0, missing: [3], clue: 'ghost', pool: 'exact' } }, // 1: one silhouette, only that singer can be picked
     { kind: 5, find: { combo: 4, missing: [1], clue: 'color', pool: 'layer' } }, // 2: no silhouette, only the colour: try the six of that group
     { kind: 5, find: { combo: 5, missing: [2], clue: 'color', pool: 'layer', fix: true } }, // 3: fix the song: the band is full, one singer is wrong
-    { kind: 5, find: { combo: 6, missing: [1, 3], clue: 'color', pool: 'layer' } }, // 4: two colours
+    { kind: 5, find: { combo: 0, missing: [0, 1, 2, 3], clue: 'color', pool: 'all', invite: 'bright' } }, // 4: an invitation: any of the four bright songs
     { kind: 5, find: { combo: 7, missing: [1, 3], clue: 'color', pool: 'all', fix: true } }, // 5: fix the song: two wrong singers, the whole menu
   ],
   // clouds: gentle, every level starts with silhouettes and the clues fade slowly
@@ -39,7 +43,7 @@ export const WORLD_LEVELS: Record<string, readonly LevelDef[]> = {
     { kind: 5, find: { combo: 0, missing: [2], clue: 'ghost', pool: 'exact' } },
     { kind: 5, find: { combo: 1, missing: [0, 3], clue: 'ghost', pool: 'exact' } },
     { kind: 5, find: { combo: 4, missing: [2], clue: 'color', pool: 'layer', fix: true } },
-    { kind: 5, find: { combo: 5, missing: [1, 3], clue: 'ghost', pool: 'all' } },
+    { kind: 5, find: { combo: 0, missing: [0, 1, 2, 3], clue: 'color', pool: 'all', invite: 'bright' } },
     { kind: 5, find: { combo: 7, missing: [0, 3], clue: 'color', pool: 'all', fix: true } },
   ],
   // neon: rhythm first, the drums and bass are the ones to find, colours early
@@ -47,7 +51,7 @@ export const WORLD_LEVELS: Record<string, readonly LevelDef[]> = {
     { kind: 5, find: { combo: 0, missing: [0], clue: 'ghost', pool: 'exact' } },
     { kind: 5, find: { combo: 2, missing: [0, 1], clue: 'color', pool: 'layer' } },
     { kind: 5, find: { combo: 4, missing: [1], clue: 'color', pool: 'layer', fix: true } },
-    { kind: 5, find: { combo: 6, missing: [0, 3], clue: 'color', pool: 'layer' } },
+    { kind: 5, find: { combo: 0, missing: [0, 1, 2, 3], clue: 'color', pool: 'all', invite: 'any' } },
     { kind: 5, find: { combo: 7, missing: [0, 2], clue: 'color', pool: 'all', fix: true } },
   ],
   // frost: the hardest, a free choice from the whole menu, up to three singers missing
@@ -55,7 +59,7 @@ export const WORLD_LEVELS: Record<string, readonly LevelDef[]> = {
     { kind: 5, find: { combo: 1, missing: [1], clue: 'color', pool: 'layer' } },
     { kind: 5, find: { combo: 3, missing: [2, 3], clue: 'ghost', pool: 'all' } },
     { kind: 5, find: { combo: 5, missing: [1, 3], clue: 'color', pool: 'layer', fix: true } },
-    { kind: 5, find: { combo: 6, missing: [0, 1, 2], clue: 'color', pool: 'all' } },
+    { kind: 5, find: { combo: 0, missing: [0, 1, 2, 3], clue: 'color', pool: 'all', invite: 'any' } },
     { kind: 5, find: { combo: 7, missing: [0, 2, 3], clue: 'color', pool: 'all', fix: true } },
   ],
 };
@@ -308,19 +312,37 @@ export function level4Cue(stage: Stage, layout: Layout, scrollX: number, spots: 
 // ---------------- level 5: find the secret combo ----------------
 
 /** Which find level runs now (the spec of the level that was started; the first world's level 5 until another is chosen). */
-const findState: { spec: FindSpec } = { spec: POND_FIND };
+const findState: { spec: FindSpec; target: number | null } = { spec: POND_FIND, target: null };
+/** The combo that is looked for now: the level's own, or in an invitation level the candidate the child is closest to. */
+export const findComboIndex = (): number => findState.target ?? findState.spec.combo;
+/** The secrets an invitation level accepts (indices into the world's combos). */
+export function inviteCandidates(stage: Stage): number[] {
+  const inv = findState.spec.invite;
+  if (!inv) return [];
+  return stage.combos.map((_, i) => i).filter((i) => inv === 'any' || songByIndex(i).mood === inv);
+}
+/** Invitation levels: the target becomes the accepted secret with the most of its singers on stage (the earlier one on a tie; the current one stays while it is as good). Nothing happens in other levels. */
+export function findRetarget(stage: Stage, spots: readonly (string | null)[]): void {
+  const cands = inviteCandidates(stage);
+  if (cands.length === 0) return;
+  const have = (i: number) => stage.combos[i]!.creatureIds.filter((id) => spots.includes(id)).length;
+  let best = findState.target !== null && cands.includes(findState.target) ? findState.target : cands[0]!;
+  for (const i of cands) if (have(i) > have(best)) best = i;
+  findState.target = best;
+}
+export const findIsInvite = (): boolean => !!findState.spec.invite;
 /** Chooses the combo of the first world's level 5 by its place in the world's list (the web demo uses it to let a listener try them all). */
-export const setLevel5Combo = (index: number): void => { findState.spec = { ...POND_FIND, combo: Math.max(0, Math.floor(index)) }; };
+export const setLevel5Combo = (index: number): void => { findState.spec = { ...POND_FIND, combo: Math.max(0, Math.floor(index)) }; findState.target = null; };
 /** Called when a level starts: remembers its find spec (the other kinds have none). */
 export function selectLevel(stageId: string, level: LessonLevel): void {
   const def = WORLD_LEVELS[stageId]?.[level - 1];
-  if (def?.find) findState.spec = def.find;
+  if (def?.find) { findState.spec = def.find; findState.target = null; }
 }
 export const findSpec = (): FindSpec => findState.spec;
 /** One of the world's combos: the singers that are not missing play from the start (spots 1, 2, ...), the missing ones have to be found (their clues stand on the next spots). */
 export function level5Plan(stage: Stage): { comboId: string; band: string[]; needed: string[] } {
   const sp = findState.spec;
-  const combo = stage.combos[sp.combo] ?? stage.combos[0]!;
+  const combo = stage.combos[findComboIndex()] ?? stage.combos[0]!;
   const ids = [...combo.creatureIds] as string[];
   return { comboId: combo.id, band: ids.filter((_, i) => !sp.missing.includes(i)), needed: sp.missing.map((i) => ids[i]!) };
 }
@@ -332,7 +354,7 @@ export const level5Missing = (stage: Stage, spots: readonly (string | null)[]): 
 export function level5Subs(stage: Stage): string[] {
   const sp = findState.spec;
   if (!sp.fix) return [];
-  const ids = [...(stage.combos[sp.combo] ?? stage.combos[0]!).creatureIds] as string[];
+  const ids = [...(stage.combos[findComboIndex()] ?? stage.combos[0]!).creatureIds] as string[];
   const band = ids.filter((_, i) => !sp.missing.includes(i));
   const used = new Set<string>(ids);
   const subs: string[] = [];
@@ -376,7 +398,7 @@ export function findLit(stage: Stage, spots: readonly (string | null)[], tier = 
   return stage.creatures.filter((c) => findPickable(stage, c.id)).map((c) => c.id);
 }
 /** True for a singer that is not in the secret combo: in a find level with a free choice it hops back to the menu after a moment. */
-export const findWrong = (stage: Stage, id: string): boolean => !(stage.combos[findState.spec.combo] ?? stage.combos[0]!).creatureIds.includes(id);
+export const findWrong = (stage: Stage, id: string): boolean => !(stage.combos[findComboIndex()] ?? stage.combos[0]!).creatureIds.includes(id);
 /** True when the child has to try (the menu offers more than the missing singers): the help ladder and the stars by help apply. */
 export const findIsSearch = (): boolean => findState.spec.pool !== 'exact';
 

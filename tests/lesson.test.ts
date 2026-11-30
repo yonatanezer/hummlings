@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STAGES } from '../src/content';
 import { computeLayout } from '../src/core/layout';
 import { GestureTracker, type World } from '../src/core/gestures';
-import { setLevel5Combo, level5Cue, level5Ghosts, level5Missing, level5Plan, level5Step, slotScrollTarget, findBandSpots, findGhostSpots, selectLevel, kindOf, WORLD_LEVELS, findPickable, findLit, findWrong, findIsSearch, findIsFix, level5Subs, helpTier, starsByHelp, lessonFinishMs, level4Band, level4Cue, level4Step, LEVEL4_SPOTS, levelMapStates, worldStart, hasLesson, LEVEL3_SPOTS, level3Band, level3Cue, level3Step, levelBand, LEVEL2_SPOTS, level2Band, level2Cue, level2Step, lessonPickable, lessonSteps, levelKey, nextLevel, LESSON_STEPS, lessonCanPick, lessonCue, lessonDirection, lessonLit, lessonScrollTarget, lessonStep, lessonTotalCoins } from '../src/core/lesson';
+import { setLevel5Combo, level5Cue, level5Ghosts, level5Missing, level5Plan, level5Step, slotScrollTarget, findBandSpots, findGhostSpots, selectLevel, kindOf, WORLD_LEVELS, findPickable, findLit, findWrong, findIsSearch, findIsFix, findIsInvite, findRetarget, findComboIndex, inviteCandidates, level5Subs, helpTier, starsByHelp, lessonFinishMs, level4Band, level4Cue, level4Step, LEVEL4_SPOTS, levelMapStates, worldStart, hasLesson, LEVEL3_SPOTS, level3Band, level3Cue, level3Step, levelBand, LEVEL2_SPOTS, level2Band, level2Cue, level2Step, lessonPickable, lessonSteps, levelKey, nextLevel, LESSON_STEPS, lessonCanPick, lessonCue, lessonDirection, lessonLit, lessonScrollTarget, lessonStep, lessonTotalCoins } from '../src/core/lesson';
 
 const stage = STAGES[0]!;
 const first = (layer: string) => stage.creatures.find((c) => c.layer === layer)!.id;
@@ -46,7 +46,7 @@ describe('lesson: which worlds', () => {
         if (!d.find) continue;
         expect(stage.combos[d.find.combo], `${id} level ${i + 1}`).toBeDefined();
         expect(d.find.missing.length, `${id} level ${i + 1}`).toBeGreaterThan(0);
-        expect(d.find.missing.length, `${id} level ${i + 1}`).toBeLessThanOrEqual(3);
+        expect(d.find.missing.length, `${id} level ${i + 1}`).toBeLessThanOrEqual(d.find.invite ? 4 : 3); // an invitation starts from an empty stage
       }
     }
   });
@@ -339,8 +339,8 @@ describe('the fair: five find levels with fewer and fewer clues', () => {
   it('every level is a find level of its own secret, one new singer at a time harder', () => {
     expect(WORLD_LEVELS.fair).toHaveLength(5);
     const ids = [1, 2, 3, 4, 5].map((n) => { expect(kindOf('fair', n as 1)).toBe(5); return at(n).comboId; });
-    expect(new Set(ids).size).toBe(5);
-    expect([1, 2, 3, 4, 5].map((n) => (at(n), lessonSteps(n as 1, 'fair')))).toEqual([2, 2, 2, 3, 3]);
+    expect(new Set(ids).size).toBe(4); // level 4 is an invitation: it starts at the first bright song, like level 1
+    expect([1, 2, 3, 4, 5].map((n) => (at(n), lessonSteps(n as 1, 'fair')))).toEqual([2, 2, 2, 5, 3]);
     expect(lessonTotalCoins(5, 'fair')).toBe(3 + 8);
   });
   it('the band plays on spots 1.. and the clues stand right after it', () => {
@@ -440,5 +440,48 @@ describe('lesson: "fix the song" levels', () => {
       expect(level5Ghosts(st, band.ids)).toEqual([]);
       expect(findPickable(st, plan.needed[0]!)).toBe(true);
     }
+  });
+});
+
+describe('lesson: invitation levels (more than one right answer)', () => {
+  const fair = STAGES.find((s) => s.id === 'fair')!, neon = STAGES.find((s) => s.id === 'neon')!;
+  const on = (...ids: string[]): (string | null)[] => { const a: (string | null)[] = Array(6).fill(null); ids.forEach((id, i) => { a[i] = id; }); return a; };
+  it('level 4 of every later world is one: the stage starts empty and the whole menu is open', () => {
+    for (const w of ['fair', 'clouds', 'neon', 'frost']) {
+      const st = STAGES.find((s) => s.id === w)!;
+      selectLevel(w, 4);
+      expect(findIsInvite()).toBe(true);
+      expect(levelBand(5, st)!.ids).toEqual([]);
+      expect(st.creatures.every((c) => findPickable(st, c.id))).toBe(true);
+      expect(findIsSearch()).toBe(true);
+    }
+  });
+  it('accepts the four bright songs, or all eight', () => {
+    selectLevel('fair', 4);
+    expect(inviteCandidates(fair)).toEqual([0, 1, 2, 3]);
+    selectLevel('neon', 4);
+    expect(inviteCandidates(neon)).toHaveLength(8);
+    selectLevel('fair', 1);
+    expect(inviteCandidates(fair)).toEqual([]);
+  });
+  it('follows the secret the child is closest to, and finishes with whichever is completed', () => {
+    selectLevel('fair', 4);
+    expect(findComboIndex()).toBe(0);
+    const c2 = fair.combos[2]!.creatureIds, own = c2.filter((id) => !fair.combos[0]!.creatureIds.includes(id) && !fair.combos[1]!.creatureIds.includes(id));
+    expect(own.length).toBeGreaterThan(0); // a singer that belongs to the third bright song only
+    findRetarget(fair, on(own[0]!));
+    expect(findComboIndex()).toBe(2);
+    expect(findWrong(fair, own[0]!)).toBe(false);
+    expect(level5Plan(fair).comboId).toBe(fair.combos[2]!.id);
+    findRetarget(fair, on(...c2));
+    expect(level5Step(fair, on(...c2), false)).toBe(4);
+    expect(level5Step(fair, on(...c2), true)).toBe(5);
+    expect(lessonSteps(4, 'fair')).toBe(5);
+  });
+  it('a level that is not an invitation keeps its own secret', () => {
+    selectLevel('fair', 2);
+    const before = findComboIndex();
+    findRetarget(fair, on(...fair.combos[0]!.creatureIds));
+    expect(findComboIndex()).toBe(before);
   });
 });

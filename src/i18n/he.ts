@@ -151,6 +151,7 @@ export const he: Record<StringKey, string> = {
   'a11y.level': 'שלב {n}',
   'lesson.done': 'כל הכבוד!',
   'lesson.final': 'עכשיו הבמה שלך!',
+  'song.mine': 'השיר שלי!',
   'a11y.record': 'הקלטה',
   'a11y.stopRecord': 'עצירת הקלטה',
   'a11y.comboBook': 'ספר השילובים',
