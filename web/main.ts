@@ -20,7 +20,8 @@ import type { SceneInput } from '../src/ui/draw/scene';
 import type { TapEffect } from '../src/ui/draw/scenery';
 import { initHome } from './home';
 import { isRtl, resolveLang, setLang, t as tr } from '../src/i18n';
-import { findIsSearch, findLit, findSpec, findWrong, helpTier, kindOf, litDirection, litFirstSlot, selectLevel, starsByHelp, lessonFinishMs, LESSON_LAYERS, LESSON_SCROLL_WAIT_MS, setLevel5Combo, QUIET_BELOW, level5Cue, level5Ghosts, level5Missing, level5Plan, level5Step, slotScrollTarget, level4Cue, level4Step, level2Cue, level2Step, level3Cue, level3Step, levelBand, levelMapStates, levelMapStars, bestStars, worldStart, LESSON_LEVELS, lessonCue, lessonLit, lessonPickable, lessonScrollTarget, lessonStep, lessonSteps, lessonTotalCoins, levelKey, type LessonFx, type LessonLevel, type LessonView } from '../src/core/lesson';
+import { findIsSearch, findLit, findRetarget, findComboIndex, findIsFix, findGhostSpots, findWrong, helpTier, kindOf, litDirection, litFirstSlot, selectLevel, starsByHelp, lessonFinishMs, LESSON_LAYERS, LESSON_SCROLL_WAIT_MS, setLevel5Combo, QUIET_BELOW, level5Cue, level5Ghosts, level5Missing, level5Plan, level5Step, slotScrollTarget, level4Cue, level4Step, level2Cue, level2Step, level3Cue, level3Step, levelBand, levelMapStates, levelMapStars, bestStars, worldStart, LESSON_LEVELS, lessonCue, lessonLit, lessonPickable, lessonScrollTarget, lessonStep, lessonSteps, lessonTotalCoins, levelKey, type LessonFx, type LessonLevel, type LessonView } from '../src/core/lesson';
+import { songIdentity, songLine, songProximity } from '../src/core/songs';
 import type { CoachCue } from '../src/core/coach';
 import { doneCoinRow, doneLayout, introLayout, mapLayout, type ScreenView } from '../src/core/levelscreens';
 import { en } from '../src/i18n/en';
@@ -60,10 +61,19 @@ const placedAnim = new Map<string, { since: number; from: { x: number; y: number
 let drags: { id: string; x: number; y: number }[] = [];
 let returning: { id: string; since: number; from: { x: number; y: number } }[] = [];
 let celebration: { comboId: string; creatureIds: string[]; startBeat: number } | null = null;
+const lampsMeta = { key: '', since: 0 };
+/** Find levels: the badge of the secret that is looked for and its "how close" lamps (no silhouettes on the stage). */
+function songLamps(spots: readonly (string | null)[], t: number) {
+  findRetarget(stage, spots);
+  const song = songIdentity(stage, level5Plan(stage).comboId), lamps = songProximity(stage, findComboIndex(), spots);
+  const key = lamps.join();
+  if (key !== lampsMeta.key) { lampsMeta.key = key; lampsMeta.since = t; }
+  return { song: { symbol: song.symbol, color: song.color }, lamps, lampsSince: lampsMeta.since };
+}
 let lastBeat = 0;
 const taps: TapEffect[] = [];
 const addTap = (x: number, y: number, kind: TapEffect['kind'], t: number, color?: string) => { while (taps.length && t - taps[0]!.t0 > 1400) taps.shift(); taps.push({ x, y, t0: t, kind, color }); };
-let rewardP: { progress: number } | null = null;
+let rewardP: { progress: number; song?: { symbol: string; color: string } } | null = null;
 let popup: { spot: number; creatureId: string } | null = null;
 let trayOpen = true;
 let trayK = 1; // 1 = shown, 0 = tucked away (animated)
@@ -179,9 +189,11 @@ function frame(t: number) {
   const rw = session.reward;
   if (rw && !session.celebrating) {
     const total = Math.max(1, rw.startBeat - rw.fromBeat), left = Math.max(0, rw.startBeat - beat);
-    rewardP = { progress: Math.min(1, Math.max(0, 1 - left / total)) };
+    const sg = songIdentity(stage, rw.comboId);
+    rewardP = { progress: Math.min(1, Math.max(0, 1 - left / total)), song: { symbol: sg.symbol, color: sg.color } };
   } else rewardP = null;
-  const celeb = celebration ? { celebrationId: stage.combos.find((c) => c.id === celebration!.comboId)!.celebrationId, creatureIds: celebration.creatureIds, startBeat: celebration.startBeat } : null;
+  const cs = celebration ? songIdentity(stage, celebration.comboId) : null;
+  const celeb = celebration ? { celebrationId: stage.combos.find((c) => c.id === celebration!.comboId)!.celebrationId, creatureIds: celebration.creatureIds, startBeat: celebration.startBeat, song: { symbol: cs!.symbol, color: cs!.color, mood: cs!.mood, line: songLine(stage.id, cs!.index) } } : null;
   const muted: Record<string, true> = {};
   for (const id of Object.keys(st.muted)) if (st.muted[id]) muted[id] = true;
   const pu = popup ? { spot: popup.spot, creatureId: popup.creatureId, volume: st.volume[popup.creatureId] ?? 1, solo: st.solo === popup.creatureId } : null;
@@ -196,13 +208,13 @@ function frame(t: number) {
       const quietMs = tracker.activeCount > 0 ? 0 : t - Math.max(lessonTouchAt, m.sinceMs);
       const tier = Math.max(help.manual, helpTier(quietMs, wrongTries - help.wrongBase));
       if (tier !== help.tier) { help.tier = tier; help.max = Math.max(help.max, tier); }
-      if (tier >= 3 && t - lessonScrollAt > 2500) { lessonScrollAt = t; const id = level5Missing(stage, st.spots)[0]; if (id) apply({ type: 'trayTap', creatureId: id }, t); } // the last help: the right singer hops onto the stage
+      if (tier >= 3 && t - lessonScrollAt > 2500) { lessonScrollAt = t; const id = level5Missing(stage, st.spots)[0]; if (id && findIsFix()) { const sp = findGhostSpots()[level5Plan(stage).needed.indexOf(id)]!; apply({ type: 'drop', touch: -1, creatureId: id, spot: sp, p: layout.spots[sp]! }, t); } else if (id) apply({ type: 'trayTap', creatureId: id }, t); } // the last help: the right singer hops onto the stage
     }
     coach = lvl === 1 ? lessonCue(stage, layout, scrollX, st.spots, step) : lvl === 2 ? level2Cue(stage, layout, scrollX, st.spots, st.muted, step) : lvl === 3 ? level3Cue(stage, st.spots, st.volume, popup ? { spot: popup.spot } : null, step) : lvl === 4 ? level4Cue(stage, layout, scrollX, st.spots, step) : search && help.tier < 1 ? null : level5Cue(stage, layout, scrollX, st.spots);
     const lits = lvl === 5 ? findLit(stage, st.spots, help.tier) : undefined;
     lessonView = lvl === 1
       ? { slots: LESSON_LAYERS.map((l) => LAYER_COLORS[l]), dim: false, lit: lessonLit(step), prev: m.prev, since: m.since, done: step, topY: 34, fx: m.fx }
-      : { slots: Array.from({ length: nSteps }, () => '#FFE066'), dim: lvl === 3 || (lvl === 2 && step < 2), lit: null, prev: null, since: m.since, done: step, topY: 34, fx: m.fx, ...(lvl === 5 ? { litIds: lits, ghosts: level5Ghosts(stage, st.spots), clue: findSpec().clue } : {}) };
+      : { slots: Array.from({ length: nSteps }, () => '#FFE066'), dim: lvl === 3 || (lvl === 2 && step < 2), lit: null, prev: null, since: m.since, done: step, topY: 34, fx: m.fx, ...(lvl === 5 ? { litIds: lits, ...songLamps(st.spots, t) } : {}) };
     lessonDir = coach?.kind === 'swipe' ? (coach.dir ?? 1) : search ? litDirection(stage, layout, scrollX, lits) : 0;
     const lit = lvl === 1 ? lessonLit(step) : null;
     // the menu slides to the lit group by itself when nobody does
@@ -320,7 +332,7 @@ function showLevelMap(hopFrom = 0) {
   $('lessonDone').classList.add('hide'); $('levelIntro').classList.add('hide');
   const states = levelMapStates(stage.id, [...lessonsDone]);
   const cur = states.find((q) => q.state === 'current');
-  screenView = { kind: 'map', since: performance.now(), level: cur?.level ?? 0, hopFrom: (cur && hopFrom > 0 && cur.level === hopFrom + 1) || (!cur && hopFrom > 0) ? hopFrom : 0, states: states.map((q) => q.state), mapStars: levelMapStars(stage.id, lessonStars), rtl: isRtl(), steps: 0, last: false };
+  screenView = { kind: 'map', since: performance.now(), level: cur?.level ?? 0, hopFrom: (cur && hopFrom > 0 && cur.level === hopFrom + 1) || (!cur && hopFrom > 0) ? hopFrom : 0, states: states.map((q) => q.state), mapStars: levelMapStars(stage.id, lessonStars), critters: stage.combos.filter((cb) => found.has(cb.id)).map((cb) => { const sg = songIdentity(stage, cb.id); return { symbol: sg.symbol, color: sg.color }; }), rtl: isRtl(), steps: 0, last: false };
   const el = $('levelMap');
   el.dir = isRtl() ? 'rtl' : 'ltr';
   el.setAttribute('aria-label', tr('a11y.levelMap'));
@@ -441,6 +453,7 @@ function apply(ev: GestureEvent, t: number) {
       engine.playSfx('pop', lessonOn ? popRate(stage.key, Math.min(5, stepBefore + 1)) : popRate(stage.key, ev.spot)); // in the lesson every singer sings a higher note than the last
       addTap(layout.spots[ev.spot]!.x, layout.spots[ev.spot]!.y - layout.size * 0.3, 'drop', t, lessonOn && kindNow() === 1 ? LAYER_COLORS[LESSON_LAYERS[stepBefore] ?? 'voice'] : stage.palette.glow);
       s.dispatch({ kind: 'drop', creatureId: ev.creatureId, spot: ev.spot });
+      if (lessonOn && kindNow() === 5) findRetarget(stage, s.state.spots);
       if (hint || lessonOn) { hint = false; s.countIn = false; }
       if (lessonOn) lessonLanded(stepBefore, ev.spot, t);
       if (lessonOn && kindNow() === 5 && findIsSearch() && findWrong(stage, ev.creatureId)) { // not in the secret: it stays a moment, then hops back to the menu
@@ -543,6 +556,7 @@ async function openStage(i: number) {
   await Promise.all([engine.loadStage(stage), loadAtlas(stage.id)]);
   session = new Session(stage, engine, {
     onCelebration: (id, bar) => { const c = stage.combos.find((q) => q.id === id)!; celebration = { comboId: id, creatureIds: [...c.creatureIds], startBeat: bar * 4 }; found.add(id); store.set('hum.combos', [...found]); engine.playSfx('combo'); toast(`${P.star(30)}${P.book(30)}<span>${en['combo.found']}</span>`);
+      if (lessonMode === 'play' && kindNow() === 5) findRetarget(stage, session!.state.spots);
       if (lessonMode === 'play' && kindNow() === 5 && id === level5Plan(stage).comboId) { const before = lessonStepNow(); comboFound = true; lessonLanded(before, Math.max(0, session!.state.spots.findIndex(Boolean)), performance.now()); } // level 5: the secret combo was found
     },
     onCelebrationEnd: () => { celebration = null; },

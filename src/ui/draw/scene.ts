@@ -557,7 +557,7 @@ export function drawScene(sk: SkiaApi, c: Canvas, s: SceneInput) {
   if (s.celebration?.song) { // the song wakes the world: the stage takes the mood of the secret that plays
     const cb = s.beat - s.celebration.startBeat, total = TUNING.celebrationBars * TUNING.beatsPerBar;
     drawSongMood(sk, c, l, s.celebration.song.mood, s.celebration.song.color, s.timeMs, s.beat, Math.min(1, Math.max(0, cb) / 2, Math.max(0, total - cb) / 2), s.reduceMotion);
-    if (s.celebration.song.line) drawSongLine(sk, c, s.celebration.song.line, s.celebration.song.color, l.W * 0.08, l.stageH * 0.08, l.W * 0.84, l.stageH * 0.3, Math.min(1, Math.max(0, cb) / (total - 3)), Math.min(1, Math.max(0, total - cb) / 1.5), Math.max(3, l.size * 0.05)); // the song draws its own line across the sky
+    if (s.celebration.song.line) drawSongLine(sk, c, s.celebration.song.line, s.celebration.song.color, l.W * 0.16, l.stageH * 0.2, l.W * 0.68, l.stageH * 0.2, Math.min(1, Math.max(0, cb) / (total - 3)), Math.min(1, Math.max(0, total - cb) / 1.5), Math.max(3, l.size * 0.05)); // the song draws its own line across the sky
   }
   if (s.celebration) drawCelebration(sk, c, s.celebration.celebrationId, l, stage.palette, s.timeMs, s.beat - s.celebration.startBeat, s.reduceMotion);
 

@@ -194,7 +194,7 @@ export function drawSongHatch(sk: SkiaApi, c: Canvas, l: Layout, symbol: string,
   const pop = Math.min(1, (k - 5.2) / 0.8), out = Math.min(1, Math.max(0, total - k) / 1.5);
   const sc = pop < 1 ? 1 + 0.3 * Math.sin(pop * Math.PI) : 1; // a pop as it hatches
   const r = Math.min(l.W, l.H) * 0.075 * pop * sc;
-  const x = l.W / 2 - (1 - out) * l.W * 0.2, y = l.stageH * 0.3 + r;
+  const x = l.W * 0.2 - (1 - out) * l.W * 0.12, y = l.stageH * 0.46 + r; // to the side of the band, clear of the lamps and the buttons at the top
   if (pop < 1) for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, d = r * (1.2 + 1.2 * pop); c.drawCircle(x + Math.cos(a) * d, y - r + Math.sin(a) * d, 4 * (1 - pop) + 1, paint(sk, color, 1 - pop)); }
   const ph = k - Math.floor(k);
   drawSongCritter(sk, c, symbol, color, x, y, r, reduce ? 0 : Math.sin(ph * Math.PI), out, ph > 0.9);
