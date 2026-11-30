@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STAGES } from '../src/content';
 import { computeLayout } from '../src/core/layout';
 import { GestureTracker, type World } from '../src/core/gestures';
-import { setLevel5Combo, level5Cue, level5Ghosts, level5Missing, level5Plan, level5Step, slotScrollTarget, findBandSpots, findGhostSpots, selectLevel, kindOf, WORLD_LEVELS, findPickable, findLit, findWrong, findIsSearch, helpTier, starsByHelp, lessonFinishMs, level4Band, level4Cue, level4Step, LEVEL4_SPOTS, levelMapStates, worldStart, hasLesson, LEVEL3_SPOTS, level3Band, level3Cue, level3Step, levelBand, LEVEL2_SPOTS, level2Band, level2Cue, level2Step, lessonPickable, lessonSteps, levelKey, nextLevel, LESSON_STEPS, lessonCanPick, lessonCue, lessonDirection, lessonLit, lessonScrollTarget, lessonStep, lessonTotalCoins } from '../src/core/lesson';
+import { setLevel5Combo, level5Cue, level5Ghosts, level5Missing, level5Plan, level5Step, slotScrollTarget, findBandSpots, findGhostSpots, selectLevel, kindOf, WORLD_LEVELS, findPickable, findLit, findWrong, findIsSearch, findIsFix, level5Subs, helpTier, starsByHelp, lessonFinishMs, level4Band, level4Cue, level4Step, LEVEL4_SPOTS, levelMapStates, worldStart, hasLesson, LEVEL3_SPOTS, level3Band, level3Cue, level3Step, levelBand, LEVEL2_SPOTS, level2Band, level2Cue, level2Step, lessonPickable, lessonSteps, levelKey, nextLevel, LESSON_STEPS, lessonCanPick, lessonCue, lessonDirection, lessonLit, lessonScrollTarget, lessonStep, lessonTotalCoins } from '../src/core/lesson';
 
 const stage = STAGES[0]!;
 const first = (layer: string) => stage.creatures.find((c) => c.layer === layer)!.id;
@@ -37,10 +37,18 @@ describe('lesson: the step is how many groups, in order, already have a singer o
 });
 
 describe('lesson: which worlds', () => {
-  it('the first two worlds have levels, the others are free play for now', () => {
-    expect(hasLesson('pond')).toBe(true);
-    expect(hasLesson('fair')).toBe(true);
-    for (const id of ['clouds', 'neon', 'frost']) expect(hasLesson(id), id).toBe(false);
+  it('every world has five levels, and every level names a real combo and a valid set of missing singers', () => {
+    for (const id of ['pond', 'fair', 'clouds', 'neon', 'frost']) {
+      expect(hasLesson(id), id).toBe(true);
+      expect(WORLD_LEVELS[id], id).toHaveLength(5);
+      const stage = STAGES.find((s) => s.id === id)!;
+      for (const [i, d] of WORLD_LEVELS[id]!.entries()) {
+        if (!d.find) continue;
+        expect(stage.combos[d.find.combo], `${id} level ${i + 1}`).toBeDefined();
+        expect(d.find.missing.length, `${id} level ${i + 1}`).toBeGreaterThan(0);
+        expect(d.find.missing.length, `${id} level ${i + 1}`).toBeLessThanOrEqual(3);
+      }
+    }
   });
 });
 
@@ -158,7 +166,7 @@ describe('level 2: my band', () => {
     expect(nextLevel('pond', ['pond', 'pond:2', 'pond:3'])).toBe(4);
     expect(nextLevel('pond', ['pond', 'pond:2', 'pond:3', 'pond:4'])).toBe(5);
     expect(nextLevel('pond', ['pond', 'pond:2', 'pond:3', 'pond:4', 'pond:5'])).toBeNull();
-    expect(nextLevel('clouds', [])).toBeNull();
+    expect(nextLevel('clouds', [])).toBe(1);
     expect([lessonSteps(1), lessonSteps(2), lessonSteps(3), lessonSteps(4)]).toEqual([4, 3, 3, 3]);
     expect(lessonSteps(5)).toBe(3);
     expect(lessonTotalCoins(2)).toBe(8);
@@ -246,7 +254,7 @@ describe('level map', () => {
     expect(worldStart('fair', ['pond'])).toBeNull();
     expect(worldStart('fair', ['pond', 'pond:2', 'pond:3', 'pond:4', 'pond:5'])).toBe('play');
     expect(worldStart('fair', ['pond:5', 'fair'])).toBe('map');
-    expect(worldStart('clouds', ['pond:5'])).toBeNull();
+    expect(worldStart('clouds', ['pond:5'])).toBe('play');
   });
 });
 
@@ -332,13 +340,13 @@ describe('the fair: five find levels with fewer and fewer clues', () => {
     expect(WORLD_LEVELS.fair).toHaveLength(5);
     const ids = [1, 2, 3, 4, 5].map((n) => { expect(kindOf('fair', n as 1)).toBe(5); return at(n).comboId; });
     expect(new Set(ids).size).toBe(5);
-    expect([1, 2, 3, 4, 5].map((n) => (at(n), lessonSteps(n as 1, 'fair')))).toEqual([2, 2, 3, 3, 4]);
-    expect(lessonTotalCoins(5, 'fair')).toBe(4 + 8);
+    expect([1, 2, 3, 4, 5].map((n) => (at(n), lessonSteps(n as 1, 'fair')))).toEqual([2, 2, 2, 3, 3]);
+    expect(lessonTotalCoins(5, 'fair')).toBe(3 + 8);
   });
   it('the band plays on spots 1.. and the clues stand right after it', () => {
     at(5);
-    expect(findBandSpots()).toEqual([1]);
-    expect(findGhostSpots()).toEqual([2, 3, 4]);
+    expect(findBandSpots()).toEqual([1, 2]);
+    expect(findGhostSpots()).toEqual([3, 4]);
     at(1);
     expect(findBandSpots()).toEqual([1, 2, 3]);
     expect(findGhostSpots()).toEqual([4]);
@@ -357,7 +365,7 @@ describe('the fair: five find levels with fewer and fewer clues', () => {
     expect(pick2).toHaveLength(6);
     expect(new Set(pick2.map((c) => c.layer)).size).toBe(1);
     expect(pick2.map((c) => c.id)).toContain(p2.needed[0]);
-    at(3);
+    at(5);
     expect(fair.creatures.every((c) => findPickable(fair, c.id))).toBe(true);
     expect(findLit(fair, Array(6).fill(null))).toBeUndefined();
     expect(findIsSearch()).toBe(true);
@@ -372,7 +380,7 @@ describe('the fair: five find levels with fewer and fewer clues', () => {
     expect(findWrong(fair, p.band[0]!)).toBe(false);
   });
   it('help tier 2 makes only the right singers shine', () => {
-    const p = at(3);
+    const p = at(5);
     const spots: (string | null)[] = Array(6).fill(null);
     expect(findLit(fair, spots, 2)).toEqual(p.needed);
     spots[4] = p.needed[0]!;
@@ -407,5 +415,30 @@ describe('stars are kept per level', () => {
     expect(parseProgress({ lessonStars: { 'fair:2': 1, 'fair:3': 7, 'fair:4': 'x', 'fair:5': 2.9 } }).lessonStars).toEqual({ 'fair:2': 1, 'fair:5': 2 });
     expect(parseProgress({ lessonStars: [1, 2] }).lessonStars).toEqual({});
     expect(parseProgress(null).lessonStars).toEqual({});
+  });
+});
+
+describe('lesson: "fix the song" levels', () => {
+  const fixes = Object.entries(WORLD_LEVELS).flatMap(([w, ls]) => ls.map((d, i) => ({ w, level: (i + 1) as 1 | 2 | 3 | 4 | 5, d })).filter((x) => x.d.find?.fix));
+  it('exist in every later world, in the middle and at the end', () => {
+    for (const w of ['fair', 'clouds', 'neon', 'frost']) expect(fixes.filter((f) => f.w === w).map((f) => f.level)).toEqual([3, 5]);
+  });
+  it('start with a full band that is not a secret yet, wrong singers of the same group on the missing places', () => {
+    for (const f of fixes) {
+      const st = STAGES.find((s) => s.id === f.w)!;
+      selectLevel(f.w, f.level);
+      expect(findIsFix()).toBe(true);
+      const plan = level5Plan(st), subs = level5Subs(st), band = levelBand(5, st)!;
+      expect(subs).toHaveLength(plan.needed.length);
+      expect(band.ids).toHaveLength(4);
+      expect(new Set(band.ids).size).toBe(4);
+      expect(band.spots).toEqual([1, 2, 3, 4]);
+      subs.forEach((id, i) => { expect(st.creatures.find((c) => c.id === id)!.layer).toBe(st.creatures.find((c) => c.id === plan.needed[i])!.layer); expect(plan.needed).not.toContain(id); expect(findWrong(st, id)).toBe(true); });
+      const on = new Set(band.ids);
+      expect(st.combos.some((c) => c.creatureIds.every((x) => on.has(x)))).toBe(false); // not a secret before the child fixes it
+      expect(level5Missing(st, band.ids)).toEqual(plan.needed);
+      expect(level5Ghosts(st, band.ids)).toEqual([]);
+      expect(findPickable(st, plan.needed[0]!)).toBe(true);
+    }
   });
 });

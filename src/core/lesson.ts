@@ -15,7 +15,11 @@ import { LAYERS, type Layer, type Stage } from './types';
  * `missing`: which of the combo's four singers (0 drums, 1 bass, 2 melody, 3 voice) are missing. `clue`: how a missing one shows on the stage (a grey silhouette of the singer, or only a glow in the colour of its group).
  * `pool`: which singers of the menu can be picked: 'exact' = only the missing ones (guided), 'layer' = every singer of the missing groups (the child has to try), 'all' = the whole menu.
  */
-export interface FindSpec { combo: number; missing: number[]; clue: 'ghost' | 'color'; pool: 'exact' | 'layer' | 'all' }
+export interface FindSpec { combo: number; missing: number[]; clue: 'ghost' | 'color'; pool: 'exact' | 'layer' | 'all'; fix?: boolean }
+/**
+ * `fix: true` is the "fix the song" variant: the band already stands on the stage in full, but the `missing` places are held by a wrong singer of the same group (no silhouettes).
+ * The child listens, finds which singer does not belong and swaps it for the right one from the menu.
+ */
 /** What a level is: its kind (1-5: how it is played and drawn, the five kinds the first world teaches) and, for the "find" kind, its spec. */
 export interface LevelDef { kind: LessonLevel; find?: FindSpec }
 const POND_FIND: FindSpec = { combo: 1, missing: [2, 3], clue: 'ghost', pool: 'exact' };
@@ -26,9 +30,33 @@ export const WORLD_LEVELS: Record<string, readonly LevelDef[]> = {
   fair: [
     { kind: 5, find: { combo: 0, missing: [3], clue: 'ghost', pool: 'exact' } }, // 1: one silhouette, only that singer can be picked
     { kind: 5, find: { combo: 4, missing: [1], clue: 'color', pool: 'layer' } }, // 2: no silhouette, only the colour: try the six of that group
-    { kind: 5, find: { combo: 5, missing: [0, 2], clue: 'ghost', pool: 'all' } }, // 3: two silhouettes, the whole menu
+    { kind: 5, find: { combo: 5, missing: [2], clue: 'color', pool: 'layer', fix: true } }, // 3: fix the song: the band is full, one singer is wrong
     { kind: 5, find: { combo: 6, missing: [1, 3], clue: 'color', pool: 'layer' } }, // 4: two colours
-    { kind: 5, find: { combo: 7, missing: [0, 1, 3], clue: 'color', pool: 'layer' } }, // 5: three colours, one singer already plays
+    { kind: 5, find: { combo: 7, missing: [1, 3], clue: 'color', pool: 'all', fix: true } }, // 5: fix the song: two wrong singers, the whole menu
+  ],
+  // clouds: gentle, every level starts with silhouettes and the clues fade slowly
+  clouds: [
+    { kind: 5, find: { combo: 0, missing: [2], clue: 'ghost', pool: 'exact' } },
+    { kind: 5, find: { combo: 1, missing: [0, 3], clue: 'ghost', pool: 'exact' } },
+    { kind: 5, find: { combo: 4, missing: [2], clue: 'color', pool: 'layer', fix: true } },
+    { kind: 5, find: { combo: 5, missing: [1, 3], clue: 'ghost', pool: 'all' } },
+    { kind: 5, find: { combo: 7, missing: [0, 3], clue: 'color', pool: 'all', fix: true } },
+  ],
+  // neon: rhythm first, the drums and bass are the ones to find, colours early
+  neon: [
+    { kind: 5, find: { combo: 0, missing: [0], clue: 'ghost', pool: 'exact' } },
+    { kind: 5, find: { combo: 2, missing: [0, 1], clue: 'color', pool: 'layer' } },
+    { kind: 5, find: { combo: 4, missing: [1], clue: 'color', pool: 'layer', fix: true } },
+    { kind: 5, find: { combo: 6, missing: [0, 3], clue: 'color', pool: 'layer' } },
+    { kind: 5, find: { combo: 7, missing: [0, 2], clue: 'color', pool: 'all', fix: true } },
+  ],
+  // frost: the hardest, a free choice from the whole menu, up to three singers missing
+  frost: [
+    { kind: 5, find: { combo: 1, missing: [1], clue: 'color', pool: 'layer' } },
+    { kind: 5, find: { combo: 3, missing: [2, 3], clue: 'ghost', pool: 'all' } },
+    { kind: 5, find: { combo: 5, missing: [1, 3], clue: 'color', pool: 'layer', fix: true } },
+    { kind: 5, find: { combo: 6, missing: [0, 1, 2], clue: 'color', pool: 'all' } },
+    { kind: 5, find: { combo: 7, missing: [0, 2, 3], clue: 'color', pool: 'all', fix: true } },
   ],
 };
 export const LESSON_STAGE_IDS: readonly string[] = Object.keys(WORLD_LEVELS);
@@ -95,6 +123,9 @@ export interface LessonView {
   slots: string[]; // colours of the coin slots (their number is the number of steps)
   litIds?: string[]; // level 5: the singers in the menu that are needed (the rest of the menu is dark)
   ghosts?: { id: string; spot: number }[]; // level 5: the missing singers, drawn as grey silhouettes on their places
+  song?: { symbol: string; color: string }; // find levels: the secret that is looked for (its badge stands at the top instead of the coin slots)
+  lamps?: boolean[]; // find levels: "how close": one lamp per group, lit when the right singer of that group is on stage
+  lampsSince?: number; // scene time at which a lamp last changed
   clue?: 'ghost' | 'color'; // level 5: a silhouette of the singer (default), or only a glow in the colour of its group
   dim: boolean; // every group in the menu is dark (level 2 before the menu is needed)
   lit: Layer | null; // the group that is lit (null: no group is singled out)
@@ -221,7 +252,7 @@ export function levelBand(level: LessonLevel, stage: Stage): { ids: string[]; sp
   if (level === 2) return { ids: level2Band(stage), spots: LEVEL2_SPOTS };
   if (level === 3) return { ids: level3Band(stage), spots: LEVEL3_SPOTS };
   if (level === 4) return { ids: level4Band(stage), spots: LEVEL4_SPOTS };
-  if (level === 5) return { ids: level5Plan(stage).band, spots: findBandSpots() };
+  if (level === 5) return findState.spec.fix ? { ids: [...level5Plan(stage).band, ...level5Subs(stage)], spots: [...findBandSpots(), ...findGhostSpots()] } : { ids: level5Plan(stage).band, spots: findBandSpots() };
   return null;
 }
 
@@ -297,7 +328,29 @@ export const findBandSpots = (): number[] => Array.from({ length: 4 - findState.
 export const findGhostSpots = (): number[] => { const n = 4 - findState.spec.missing.length; return findState.spec.missing.map((_, i) => n + 1 + i); };
 /** The needed singers that are not on stage yet. */
 export const level5Missing = (stage: Stage, spots: readonly (string | null)[]): string[] => level5Plan(stage).needed.filter((id) => !spots.includes(id));
+/** A "fix" level: for each missing place, a wrong singer of the same group (the first one of that group that is not in the secret combo and does not complete another combo). */
+export function level5Subs(stage: Stage): string[] {
+  const sp = findState.spec;
+  if (!sp.fix) return [];
+  const ids = [...(stage.combos[sp.combo] ?? stage.combos[0]!).creatureIds] as string[];
+  const band = ids.filter((_, i) => !sp.missing.includes(i));
+  const used = new Set<string>(ids);
+  const subs: string[] = [];
+  for (const i of sp.missing) {
+    const layer = layerOf(stage, ids[i]!);
+    const pick = stage.creatures.find((c) => {
+      if (c.layer !== layer || used.has(c.id)) return false;
+      const on = new Set([...band, ...subs, c.id]);
+      return !stage.combos.some((k) => k.creatureIds.every((x) => on.has(x))); // never a second secret by accident
+    }) ?? stage.creatures.find((c) => c.layer === layer && !used.has(c.id))!;
+    used.add(pick.id);
+    subs.push(pick.id);
+  }
+  return subs;
+}
+export const findIsFix = (): boolean => !!findState.spec.fix;
 export const level5Ghosts = (stage: Stage, spots: readonly (string | null)[]): { id: string; spot: number }[] => {
+  if (findState.spec.fix) return []; // a wrong singer stands there, nothing to draw
   const { needed } = level5Plan(stage), gs = findGhostSpots();
   return level5Missing(stage, spots).map((id) => ({ id, spot: gs[needed.indexOf(id)]! }));
 };

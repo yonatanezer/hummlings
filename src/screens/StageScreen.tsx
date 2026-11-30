@@ -1,3 +1,4 @@
+import { songIdentity, songProximity } from '../core/songs';
 import { secondsSince, track } from '../app/analytics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
@@ -12,7 +13,7 @@ import { randomBand } from '../core/surprise';
 import { AccentContext } from '../ui/IconButton';
 import { coachKind, pickSlot, pickSpot, pickTapSpot, type CoachCue } from '../core/coach';
 import { audibleIds, emptyStage, nextFreeSpot, swapSpot } from '../core/stageState';
-import { findSpec, findIsSearch, findLit, findWrong, helpTier, kindOf, litDirection, litFirstSlot, selectLevel, starsByHelp, lessonFinishMs, LESSON_LAYERS, LESSON_LEVELS, LESSON_SCROLL_WAIT_MS, QUIET_BELOW, level5Cue, level5Ghosts, level5Missing, level5Plan, level5Step, slotScrollTarget, level4Cue, level4Step, level2Cue, level2Step, level3Cue, level3Step, levelBand, levelMapStates, levelMapStars, bestStars, worldStart, lessonCue, lessonLit, lessonPickable, lessonScrollTarget, lessonStep, lessonSteps, lessonTotalCoins, levelKey, type LessonFx, type LessonLevel } from '../core/lesson';
+import { findSpec, findIsSearch, findLit, findWrong, helpTier, kindOf, litDirection, litFirstSlot, selectLevel, starsByHelp, lessonFinishMs, LESSON_LAYERS, LESSON_LEVELS, LESSON_SCROLL_WAIT_MS, QUIET_BELOW, level5Cue, findIsFix, findGhostSpots, level5Missing, level5Plan, level5Step, slotScrollTarget, level4Cue, level4Step, level2Cue, level2Step, level3Cue, level3Step, levelBand, levelMapStates, levelMapStars, bestStars, worldStart, lessonCue, lessonLit, lessonPickable, lessonScrollTarget, lessonStep, lessonSteps, lessonTotalCoins, levelKey, type LessonFx, type LessonLevel } from '../core/lesson';
 import { autoName, defaultNameNumber, warnBars, type Song } from '../core/timeline';
 import { TUNING, barSec } from '../core/tuning';
 import { exportSong, saveSongToDevice, type ExportResult } from '../app/exportSong';
@@ -158,6 +159,14 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
     const lvl = kindOf(stage.id, levelRef.current), st = session.state;
     return lvl === 1 ? lessonStep(stage, st.spots) : lvl === 2 ? level2Step(st.spots, st.muted, silencedRef.current) : lvl === 3 ? level3Step(st.spots, st.volume, st.solo, quietRef.current) : lvl === 4 ? level4Step(swapsRef.current) : level5Step(stage, st.spots, comboFoundRef.current);
   }, [stage, session]);
+  const lampsMeta = useRef({ key: '', since: 0 }).current;
+  /** Find levels: the badge of the secret that is looked for and its "how close" lamps. */
+  const songLamps = () => {
+    const song = songIdentity(stage, level5Plan(stage).comboId), lamps = songProximity(stage, findSpec().combo, session.state.spots);
+    const key = lamps.join();
+    if (key !== lampsMeta.key) { lampsMeta.key = key; lampsMeta.since = sv.timeMs.value; }
+    return { song: { symbol: song.symbol, color: song.color }, lamps, lampsSince: lampsMeta.since };
+  };
   const publishLesson = useCallback(() => {
     if (lessonRef.current !== 'play') { if (sv.lesson.value) sv.lesson.value = null; return; }
     const m = lessonMeta, t0 = sv.timeMs.value, lvl = kindOf(stage.id, levelRef.current), nSteps = lessonSteps(levelRef.current, stage.id);
@@ -166,7 +175,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
     m.fx = m.fx.filter((f) => t0 - f.t0 < 1300);
     sv.lesson.value = lvl === 1
       ? { slots: LESSON_LAYERS.map((l) => LAYER_COLORS[l]), dim: false, lit: lessonLit(step), prev: m.prev, since: m.since, done: step, topY: insets.top + 38, fx: m.fx }
-      : { slots: Array.from({ length: nSteps }, () => '#FFE066'), dim: lvl === 3 || (lvl === 2 && step < 2), lit: null, prev: null, since: m.since, done: step, topY: insets.top + 38, fx: m.fx, ...(lvl === 5 ? { litIds: findLit(stage, session.state.spots, helpRef.current.tier), ghosts: level5Ghosts(stage, session.state.spots), clue: findSpec().clue } : {}) };
+      : { slots: Array.from({ length: nSteps }, () => '#FFE066'), dim: lvl === 3 || (lvl === 2 && step < 2), lit: null, prev: null, since: m.since, done: step, topY: insets.top + 38, fx: m.fx, ...(lvl === 5 ? { litIds: findLit(stage, session.state.spots, helpRef.current.tier), ...songLamps() } : {}) };
   }, [sv, lessonMeta, insets.top, lessonStepNow, stage]);
   publishRef.current = publishLesson;
   const syncScene = useCallback(() => {
@@ -196,7 +205,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
       onState: () => { visit.maxSingers = Math.max(visit.maxSingers, session.state.spots.filter(Boolean).length); syncScene(); },
       onCelebration: (id, bar) => {
         const combo = stage.combos.find((c) => c.id === id)!;
-        sv.celebration.value = { celebrationId: combo.celebrationId, creatureIds: combo.creatureIds as unknown as string[], startBeat: bar * TUNING.beatsPerBar };
+        { const song = songIdentity(stage, id); sv.celebration.value = { celebrationId: combo.celebrationId, creatureIds: combo.creatureIds as unknown as string[], startBeat: bar * TUNING.beatsPerBar, song: { symbol: song.symbol, color: song.color, mood: song.mood } }; }
         discover(id); track('combo_found', { stage: stage.id, combo: id, at_s: secondsSince(visit.t0) }); visit.combos++;
         showToast({ icons: ['combos'], text: t('combo.found') });
         hapticSuccess();
@@ -559,7 +568,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
           const quiet = Date.now() - Math.max(lastTouch.current, lessonMeta.sinceMs);
           const tier = Math.max(h.manual, helpTier(tracker.activeCount > 0 ? 0 : quiet, wrongRef.current - h.wrongBase));
           if (tier !== h.tier) { h.tier = tier; h.max = Math.max(h.max, tier); track('help_tier', { stage: stage.id, level: levelRef.current, tier }); publishRef.current(); }
-          if (tier >= 3 && Date.now() - autoScrollAt.current > 2500) { autoScrollAt.current = Date.now(); const id = level5Missing(stage, st.spots)[0]; if (id) applyRef.current({ type: 'trayTap', creatureId: id }); } // the last help: the right singer hops onto the stage by itself
+          if (tier >= 3 && Date.now() - autoScrollAt.current > 2500) { autoScrollAt.current = Date.now(); const id = level5Missing(stage, st.spots)[0]; if (id && findIsFix()) { const sp = findGhostSpots()[level5Plan(stage).needed.indexOf(id)]!; applyRef.current({ type: 'drop', touch: -1, creatureId: id, spot: sp, p: l.spots[sp]! }); } else if (id) applyRef.current({ type: 'trayTap', creatureId: id }); } // the last help: the right singer hops onto the stage by itself
         }
         const cue = lvl === 1 ? lessonCue(stage, l, sv.scrollX.value, st.spots, step) : lvl === 2 ? level2Cue(stage, l, sv.scrollX.value, st.spots, st.muted, step) : lvl === 3 ? level3Cue(stage, st.spots, st.volume, pop ? { spot: pop.spot } : null, step) : lvl === 4 ? level4Cue(stage, l, sv.scrollX.value, st.spots, step) : search && h.tier < 1 ? null : level5Cue(stage, l, sv.scrollX.value, st.spots);
         const cur = sv.coach.value;
@@ -685,6 +694,22 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
         }} />}
       </View>}
 
+      {chrome && (() => {
+        // The one mission of the stage: the sticker goal that is closest to done, as a big picture with its progress pips (no words needed).
+        const next = session.goals.progress(session.state, session.discoveredInStage).filter((g) => !g.done).sort((a, b) => b.n / b.total - a.n / a.total)[0];
+        if (!next) return null;
+        return (
+          <View pointerEvents="none" style={[styles.mission, { top: insets.top + 74 }]} accessibilityLabel={`${t(`goal.${next.id}` as StringKey)}, ${t('a11y.progress', { n: next.n, m: next.total })}`}>
+            <View style={styles.missionIcon}><Icon name={GOAL_ICON[next.id]} size={22} color="#2A1F00" /></View>
+            <View style={{ gap: 4 }}>
+              <Text style={styles.missionText} numberOfLines={1}>{t(`goal.${next.id}` as StringKey)}</Text>
+              <View style={{ flexDirection: 'row', gap: 5 }}>
+                {Array.from({ length: next.total }, (_, i) => <View key={i} style={[styles.missionPip, i < next.n && styles.missionPipOn]} />)}
+              </View>
+            </View>
+          </View>
+        );
+      })()}
       {book && <ComboBook stage={stage} session={session} discovered={progress.discoveredCombos} onClose={() => setBook(false)} onReplay={(id) => { track('combo_replay', { stage: stage.id, combo: id }); setBook(false); session.replayCombo(id); }} />}
       {screenReader && ready && (
         <>
@@ -805,6 +830,11 @@ const styles = StyleSheet.create({
   top: { position: 'absolute', alignItems: 'center' },
   world: { marginHorizontal: 10, width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(27,19,64,0.92)', borderWidth: 2, borderColor: 'rgba(255,255,255,0.4)', alignItems: 'center', justifyContent: 'center' },
   clear: { position: 'absolute' },
+  mission: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5, paddingHorizontal: 12, borderRadius: 26, backgroundColor: 'rgba(27,19,64,0.88)', borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)' },
+  missionIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: COLORS.glow, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  missionText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700', maxWidth: 220 },
+  missionPip: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: 'rgba(255,255,255,0.22)' },
+  missionPipOn: { backgroundColor: COLORS.glow },
   worlds: { position: 'absolute', gap: 6, zIndex: 5 },
   wlock: { position: 'absolute', right: -4, bottom: -4, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(27,19,64,0.96)', alignItems: 'center', justifyContent: 'center' },
   toast: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFE8A3', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 24, elevation: 6 },

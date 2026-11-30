@@ -10,6 +10,7 @@ import { IDLE_POSE, bodyDims, drawCreature, type Pose } from './creature';
 import { gradientPaint, mix, freshPaint, paint, radialPaint, STROKE, type Canvas, type SkiaApi, rect } from './common';
 import { coinArt, drawFloorRing, drawHand, qa, sparkle, unit, drawLevelMapScreen, drawDoneScreen, drawIntroScreen, drawBurstRing } from './levelart';
 import { drawCelebration, danceOffset } from './celebrations';
+import { drawSongBanner, drawSongMeter, drawSongMood } from './songart';
 import { drawComboBanner, drawDecor, drawFloatingNotes, drawScenery, drawTaps, type TapEffect } from './scenery';
 import { popupRects } from '../../core/layout';
 import type { SkImage, SkPicture } from '@shopify/react-native-skia';
@@ -31,7 +32,7 @@ export interface SceneInput {
   beat: number; // float, -1 before the clock starts
   timeMs: number;
   reduceMotion: boolean;
-  celebration: { celebrationId: string; creatureIds: string[]; startBeat: number } | null;
+  celebration: { celebrationId: string; creatureIds: string[]; startBeat: number; song?: { symbol: string; color: string; mood: string } } | null;
   hint: boolean; // first-run animated hand
   recordingBeat: number | null; // for the REC pulse (null = not recording)
   hintSlot: number;
@@ -413,6 +414,10 @@ function drawLessonCounter(sk: SkiaApi, c: Canvas, s: SceneInput) {
   const l = s.layout, z = s.lesson!;
   const gap = 46 * l.u, r = 16 * l.u, cx = l.W / 2, y = z.topY;
   const FLY = 850, n = z.slots.length;
+  if (z.song && z.lamps) { // a find level: the song's badge and the "how close" lamps instead of coin slots
+    drawSongMeter(sk, c, l, z.song.symbol, z.song.color, z.lamps, y, s.timeMs, z.lampsSince ?? 0, s.reduceMotion);
+    return;
+  }
   const bx = cx - (n / 2) * gap - 2, bw = n * gap + 4, bh = 2 * r + 16, by = y - bh / 2;
   c.drawRRect(sk.RRectXY(rect(bx, by + 4, bw, bh), bh / 2, bh / 2), paint(sk, '#000000', 0.35));
   c.drawRRect(sk.RRectXY(rect(bx, by, bw, bh), bh / 2, bh / 2), gradientPaint(sk, 0, by, 0, by + bh, ['#34277F', '#1A1249'], 0.97));
@@ -548,6 +553,10 @@ export function drawScene(sk: SkiaApi, c: Canvas, s: SceneInput) {
       c.drawCircle(fx, fy, 1.8, paint(sk, '#FFFFFF', fa));
     }
   }
+  if (s.celebration?.song) { // the song wakes the world: the stage takes the mood of the secret that plays
+    const cb = s.beat - s.celebration.startBeat, total = TUNING.celebrationBars * TUNING.beatsPerBar;
+    drawSongMood(sk, c, l, s.celebration.song.mood, s.celebration.song.color, s.timeMs, s.beat, Math.min(1, Math.max(0, cb) / 2, Math.max(0, total - cb) / 2), s.reduceMotion);
+  }
   if (s.celebration) drawCelebration(sk, c, s.celebration.celebrationId, l, stage.palette, s.timeMs, s.beat - s.celebration.startBeat, s.reduceMotion);
 
   // toy feel: when a singer lands the others cheer (a little hop, mouth open) one after another outward from the newcomer, and the landing spot shows a ring and sparkles
@@ -605,7 +614,8 @@ export function drawScene(sk: SkiaApi, c: Canvas, s: SceneInput) {
 
   if (!s.reduceMotion) drawFloatingNotes(sk, c, l, stage.creatures, s.placed, s.muted, s.solo, LAYER_COLORS, s.beat, stage.bpm);
   if (s.taps?.length) drawTaps(sk, c, s.taps, s.timeMs);
-  if (s.celebration) drawComboBanner(sk, c, l, s.beat - s.celebration.startBeat);
+  if (s.celebration?.song) drawSongBanner(sk, c, l, s.celebration.song.symbol, s.celebration.song.color, s.beat - s.celebration.startBeat);
+  else if (s.celebration) drawComboBanner(sk, c, l, s.beat - s.celebration.startBeat);
   if (s.popup) drawVolumePopup(sk, c, s);
   if (s.reward && !s.celebration) drawRewardRing(sk, c, s);
 

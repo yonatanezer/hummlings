@@ -1,6 +1,8 @@
 import type { Combo, Stage } from '../../core/types';
 import { IDLE_POSE, drawCreature } from './creature';
 import { gradientPaint, mix, paint, STROKE, type Canvas, type SkiaApi, rect } from './common';
+import { songIdentity } from '../../core/songs';
+import { drawSongBadge } from './songart';
 
 /** One combo card: the 4 creatures side by side. Undiscovered = dark silhouettes; discovered = full colour. */
 export function drawComboCard(sk: SkiaApi, c: Canvas, stage: Stage, combo: Combo, w: number, h: number, discovered: boolean, have: readonly string[] = []) {
@@ -15,6 +17,11 @@ export function drawComboCard(sk: SkiaApi, c: Canvas, stage: Stage, combo: Combo
     const there = discovered || have.includes(id);
     drawCreature(sk, c, cr, x, h * 0.78, S, there ? { ...IDLE_POSE, mouth: discovered ? 0.3 : 0 } : { ...IDLE_POSE, sat: 0, alpha: 0.35 });
   });
+  { // every secret has its own badge: in colour once found, grey before
+    const song = songIdentity(stage, combo.id), R = Math.min(h * 0.17, 16);
+    drawSongBadge(sk, c, song.symbol, discovered ? song.color : '#8C88B0', R + 7, R + 7, R, discovered ? 1 : 0.7);
+    if (discovered) c.drawRRect(sk.RRectXY(rect(1, 1, w - 2, h - 2), 18, 18), paint(sk, song.color, 0.9, STROKE, 2.5));
+  }
   if (!discovered) {
     // question mark made of shapes: no text needed
     c.drawCircle(w / 2, h * 0.5, 5, paint(sk, '#FFFFFF', 0.8));
