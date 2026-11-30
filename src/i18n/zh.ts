@@ -158,6 +158,8 @@ export const zh: Record<StringKey, string> = {
   'a11y.songs': "我的歌曲",
   'a11y.settings': "设置",
   'a11y.clear': "清空舞台",
+  'a11y.menu': '菜单',
+  'a11y.skip': '跳过',
   'a11y.play': "播放",
   'a11y.pause': "暂停",
   'a11y.share': "分享",

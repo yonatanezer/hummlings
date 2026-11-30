@@ -118,7 +118,7 @@ export const LESSON_SCROLL_WAIT_MS = 3500;
 /** After the last singer the whole song plays for this long before the success card appears. */
 export const LESSON_FINISH_MS = 2800;
 /** Level 5 ends with the combo's own celebration, which gets longer before the success card comes. */
-export const lessonFinishMs = (level: LessonLevel, stageId = 'pond'): number => (kindOf(stageId, level) === 5 ? 6500 : LESSON_FINISH_MS);
+export const lessonFinishMs = (level: LessonLevel, stageId = 'pond'): number => (kindOf(stageId, level) === 5 ? 5000 : LESSON_FINISH_MS);
 
 /** A coin that flies from a singer that just landed to its place in the counter at the top. */
 export interface LessonFx { x: number; y: number; t0: number; slot: number }
@@ -420,9 +420,9 @@ export function litFirstSlot(stage: Stage, layout: Layout, scrollX: number, ids:
 /** Help tier: 0 nothing, 1 a hand shows the right singer, 2 only the right singers shine in the menu, 3 the right singer hops onto the stage by itself. */
 export const HELP_IDLE_MS = [8000, 20000, 40000] as const;
 export const HELP_WRONG = [3, 6, 10] as const;
-export function helpTier(idleMs: number, wrongTries: number): number {
+export function helpTier(idleMs: number, wrongTries: number, quick = false): number {
   let tier = 0;
-  for (let i = 0; i < 3; i++) if (idleMs >= HELP_IDLE_MS[i]! || wrongTries >= HELP_WRONG[i]!) tier = i + 1;
+  for (let i = 0; i < 3; i++) if (idleMs >= HELP_IDLE_MS[i]! * (quick ? 0.5 : 1) || wrongTries >= HELP_WRONG[i]!) tier = i + 1; // quick: an empty stage with no goal in sight (the invitation) shows its help twice as early
   return tier;
 }
 /** Stars of a finished level by the most help that was used: none 3, a hand or shining singers 2, the singer hopped in 1. */

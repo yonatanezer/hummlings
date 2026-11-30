@@ -158,6 +158,8 @@ export const fr: Record<StringKey, string> = {
   "a11y.songs": "Mes chansons",
   "a11y.settings": "Réglages",
   "a11y.clear": "Vider la scène",
+  "a11y.menu": "Menu",
+  "a11y.skip": "Passer",
   "a11y.play": "Lecture",
   "a11y.pause": "Pause",
   "a11y.share": "Partager",

@@ -7,6 +7,8 @@ type Img = { dispose?: () => void } | null;
 export class StageView {
   private surface: any = null;
   private raw: any = null;
+  private stripSf: { sf: any; w: number; h: number } | null = null;
+  private offscreen: { sf: any; w: number; h: number } | null = null;
   private dpr = 1;
   private backdrop: { key: string; pic: any; img: Img } | null = null;
   private tray: { key: string; strip: Img; r: number } | null = null;
@@ -36,9 +38,17 @@ export class StageView {
     const layout = input.layout, stage = input.stage;
     const ratio = Math.min(2, this.dpr);
     const raster = (pic: any): Img => {
-      const sf = sk.Surface.MakeOffscreen(Math.ceil(W * ratio), Math.ceil(H * ratio));
+      // one offscreen surface for all rasters: every MakeOffscreen opens another WebGL context that is never freed ("too many active WebGL contexts" blanks the screen after a while)
+      const w = Math.ceil(W * ratio), h = Math.ceil(H * ratio);
+      if (!this.offscreen || this.offscreen.w !== w || this.offscreen.h !== h) {
+        try { this.offscreen?.sf?.delete?.(); } catch { /* gone */ }
+        const made = sk.Surface.MakeOffscreen(w, h);
+        this.offscreen = made ? { sf: made, w, h } : null;
+      }
+      const sf = this.offscreen?.sf;
       if (!sf) return null;
-      const cv = sf.getCanvas(); cv.scale(ratio, ratio); cv.drawPicture(pic); sf.flush();
+      const cv = sf.getCanvas(); cv.clear(this.s.ck.Color4f(0, 0, 0, 0)); cv.save(); cv.scale(ratio, ratio); cv.drawPicture(pic); cv.restore(); sf.flush();
+      try { this.s.ck.setCurrentContext((sf as any)._context); } catch { /* single context */ }
       return sf.makeImageSnapshot() as unknown as Img;
     };
     const bucket = stage.id === 'neon' ? Math.floor(input.timeMs / 1800) : 0;
@@ -78,18 +88,29 @@ export class StageView {
     const last = layout.slotPos[layout.slotPos.length - 1]!;
     const stripW = Math.max(layout.W, last.x + layout.slot), stripH = layout.tray.h + 6;
     const r = Math.min(this.dpr, 3800 / stripW);
-    const sf = sk.Surface.MakeOffscreen(Math.ceil(stripW * r), Math.ceil(stripH * r));
+    const w0 = Math.ceil(stripW * r), h0 = Math.ceil(stripH * r);
+    if (!this.stripSf || this.stripSf.w < w0 || this.stripSf.h < h0) { // grow only: a new surface is a new GPU context // one surface reused (each MakeOffscreen opens a WebGL context that is never freed)
+      try { this.stripSf?.sf?.delete?.(); } catch { /* gone */ }
+      const gw = Math.max(w0, this.stripSf?.w ?? 0), gh = Math.max(h0, this.stripSf?.h ?? 0), made = sk.Surface.MakeOffscreen(gw, gh);
+      this.stripSf = made ? { sf: made, w: gw, h: gh } : null;
+    }
+    const sf = this.stripSf?.sf;
     if (!sf) return { img: null, r };
     const cv = sf.getCanvas();
+    cv.clear(this.s.ck.Color4f(0, 0, 0, 0));
+    cv.save();
     cv.scale(r, r);
     cv.translate(0, -layout.tray.y);
     drawTrayStrip(sk, cv, { ...input, scrollX: 0 });
+    cv.restore();
     sf.flush();
+    try { this.s.ck.setCurrentContext((sf as any)._context); } catch { /* single context */ } // the snapshot works on the current GPU context, and the stage canvas has its own
     const snap = sf.makeImageSnapshot();
     // Re-create it from its pixels: an image taken from a software surface is not drawable in the page's WebGL context otherwise.
-    const w = snap.width(), h = snap.height();
+    const w = w0, h = h0; // the surface may be bigger than this strip: read only the strip's corner
     const px = snap.readPixels(0, 0, { width: w, height: h, alphaType: 2, colorType: 4 } as never);
     const img = px ? sk.Image.MakeImage({ width: w, height: h, alphaType: 2, colorType: 4 } as never, sk.Data.fromBytes(px as Uint8Array), w * 4) : snap;
+    if (img !== snap) { try { (snap as any).delete?.(); } catch { /* ok */ } }
     return { img: img as unknown as Img, r };
   }
 }

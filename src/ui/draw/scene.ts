@@ -671,7 +671,7 @@ export function drawScene(sk: SkiaApi, c: Canvas, s: SceneInput) {
   }
 
   if (s.lesson) drawLessonCounter(sk, c, s);
-  if (s.screen?.kind === 'map') { drawLevelMapScreen(sk, c, l.W, l.H, s.timeMs, s.screen, stage.creatures[0]); if (s.screen.critters) drawSongCritters(sk, c, l.W, l.H, s.timeMs, s.screen.critters, s.screen.since, s.reduceMotion); return; }
+  if (s.screen?.kind === 'map') { drawLevelMapScreen(sk, c, l.W, l.H, s.timeMs, s.screen, stage.creatures[0], stage.id === 'pond' ? undefined : stage.palette); if (s.screen.critters) drawSongCritters(sk, c, l.W, l.H, s.timeMs, s.screen.critters, s.screen.since, s.reduceMotion); return; }
   if (s.screen?.kind === 'done') { drawDoneScreen(sk, c, l.W, l.H, s.timeMs, s.screen, stage.creatures); return; }
   if (s.screen?.kind === 'intro') drawIntroScreen(sk, c, l, s.timeMs, s.screen);
   if (s.hint && s.drags.length === 0) drawHintHand(sk, c, s, byId);

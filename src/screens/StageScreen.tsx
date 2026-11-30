@@ -13,7 +13,7 @@ import { randomBand } from '../core/surprise';
 import { AccentContext } from '../ui/IconButton';
 import { coachKind, pickSlot, pickSpot, pickTapSpot, type CoachCue } from '../core/coach';
 import { audibleIds, emptyStage, nextFreeSpot, swapSpot } from '../core/stageState';
-import { findIsSearch, findLit, findWrong, helpTier, kindOf, litDirection, litFirstSlot, selectLevel, starsByHelp, lessonFinishMs, LESSON_LAYERS, LESSON_LEVELS, LESSON_SCROLL_WAIT_MS, QUIET_BELOW, level5Cue, findIsFix, findRetarget, findComboIndex, findGhostSpots, level5Missing, level5Plan, level5Step, slotScrollTarget, level4Cue, level4Step, level2Cue, level2Step, level3Cue, level3Step, levelBand, levelMapStates, levelMapStars, bestStars, worldStart, lessonCue, lessonLit, lessonPickable, lessonScrollTarget, lessonStep, lessonSteps, lessonTotalCoins, levelKey, type LessonFx, type LessonLevel } from '../core/lesson';
+import { findIsSearch, findLit, findWrong, helpTier, kindOf, litDirection, litFirstSlot, selectLevel, starsByHelp, lessonFinishMs, LESSON_LAYERS, LESSON_LEVELS, LESSON_SCROLL_WAIT_MS, QUIET_BELOW, level5Cue, findIsFix, findIsInvite, findRetarget, findComboIndex, findGhostSpots, level5Missing, level5Plan, level5Step, slotScrollTarget, level4Cue, level4Step, level2Cue, level2Step, level3Cue, level3Step, levelBand, levelMapStates, levelMapStars, bestStars, worldStart, lessonCue, lessonLit, lessonPickable, lessonScrollTarget, lessonStep, lessonSteps, lessonTotalCoins, levelKey, type LessonFx, type LessonLevel } from '../core/lesson';
 import { autoName, defaultNameNumber, warnBars, type Song } from '../core/timeline';
 import { TUNING, barSec } from '../core/tuning';
 import { exportSong, saveSongToDevice, type ExportResult } from '../app/exportSong';
@@ -33,7 +33,7 @@ import { IconButton } from '../ui/IconButton';
 import { WorldIcon } from '../ui/WorldIcon';
 import { useParentalGate } from '../ui/ParentalGate';
 import { SceneCanvas, useSceneValues } from '../ui/SceneCanvas';
-import { COLORS } from '../ui/theme';
+import { COLORS, MIN_TOUCH } from '../ui/theme';
 import { hapticLight, hapticMedium, hapticSuccess, setHapticsEnabled } from '../ui/haptics';
 import type { ReturningCreature } from '../ui/draw/scene';
 
@@ -109,6 +109,9 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
   const [toast, setToast] = useState<{ icons: IconName[]; text?: string } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [worlds, setWorlds] = useState(false);
+  const [skippable, setSkippable] = useState(false);
+  const finishNow = useRef<(() => void) | null>(null);
+  const skipTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [edges, setEdges] = useState({ left: false, right: false }); // the singer menu has more singers hidden on this side
   const scrollAnim = useRef(0);
   const peeked = useRef(false);
@@ -324,15 +327,18 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
         const stars = { ...p.lessonStars, [key]: bestStars(p.lessonStars[key] ?? (p.lessonsDone.includes(key) ? 3 : undefined), earnedStars) }; // a level finished before stars were kept counts as 3
         return p.lessonsDone.includes(key) ? { ...p, lessonStars: stars } : { ...p, lessonsDone: [...p.lessonsDone, key], lessonStars: stars, coins: p.coins + coins, firstDropDone: true };
       });
-      finishTimer.current = setTimeout(() => { engine.playSfx('goal'); session.dispatch({ kind: 'endSolo' }); sv.popup.value = null; syncScene(); setLesson('done'); }, lessonFinishMs(no, stage.id));
+      const finish = () => { clearTimeout(finishTimer.current); clearTimeout(skipTimer.current); finishNow.current = null; setSkippable(false); engine.playSfx('goal'); session.dispatch({ kind: 'endSolo' }); sv.popup.value = null; syncScene(); setLesson('done'); };
+      finishNow.current = finish;
+      finishTimer.current = setTimeout(finish, lessonFinishMs(no, stage.id));
+      skipTimer.current = setTimeout(() => setSkippable(true), 1800); // an impatient child can tap the celebration away once it has been seen for a moment
     }
     publishLesson();
   };
   /** After the last level: straight into free play, with the band of the last level still on stage and playing. */
-  const freePlay = () => { clearTimeout(finishTimer.current); sv.popup.value = null; sv.coach.value = null; sv.lesson.value = null; lessonRef.current = null; setLesson(null); };
+  const freePlay = () => { clearTimeout(finishTimer.current); clearTimeout(skipTimer.current); finishNow.current = null; setSkippable(false); sv.popup.value = null; sv.coach.value = null; sv.lesson.value = null; lessonRef.current = null; setLesson(null); };
   /** Leaves the level (without finishing it) for the level map. */
   const toMap = () => {
-    clearTimeout(finishTimer.current);
+    clearTimeout(finishTimer.current); clearTimeout(skipTimer.current); finishNow.current = null; setSkippable(false);
     // coming from a success card: the hummling walks from the level just finished to the one that waits now
     hopFromRef.current = lessonRef.current === 'done' ? levelRef.current : 0;
     session.dispatch({ kind: 'endSolo' });
@@ -390,7 +396,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
     const lessonOn = lessonRef.current === 'play';
     if (lessonOn && ev.type === 'trayTap' && !lessonPickable(kindOf(stage.id, levelRef.current), stage, lessonStepNow(), ev.creatureId)) return; // a dark group (a screen reader can reach it)
     const occupant = ev.type === 'drop' ? session.state.spots[ev.spot] : null;
-    const takeable = kindOf(stage.id, levelRef.current) === 5 && findIsSearch() && !!occupant && findWrong(stage, occupant); // a find level with a free choice: a wrong singer can be replaced by another try
+    const takeable = kindOf(stage.id, levelRef.current) === 5 && findIsSearch() && !!occupant && findWrong(stage, occupant) && !(findIsFix() && ev.type === 'drop' && findWrong(stage, ev.creatureId)); // a find level with a free choice: a wrong singer can be replaced by another try (in a fix level only by a right one: a wrong for a wrong would leave the place empty)
     if (lessonOn && kindOf(stage.id, levelRef.current) !== 4 && !takeable && ev.type === 'drop' && session.state.spots[ev.spot]) { apply({ type: 'returnToTray', touch: ev.touch, creatureId: ev.creatureId, p: ev.p }); return; } // never take another singer's place
     const withoutDrag = (id: string) => sv.drags.value.filter((d) => d.id !== id);
     const goBack = (id: string, from: { x: number; y: number }) => {
@@ -585,11 +591,11 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
         const search = lvl === 5 && findIsSearch(), h = helpRef.current;
         if (search && step < lessonSteps(levelRef.current, stage.id) - 1) {
           const quiet = Date.now() - Math.max(lastTouch.current, lessonMeta.sinceMs);
-          const tier = Math.max(h.manual, helpTier(tracker.activeCount > 0 ? 0 : quiet, wrongRef.current - h.wrongBase));
+          const tier = Math.max(h.manual, helpTier(tracker.activeCount > 0 ? 0 : quiet, wrongRef.current - h.wrongBase, findIsInvite()));
           if (tier !== h.tier) { h.tier = tier; h.max = Math.max(h.max, tier); track('help_tier', { stage: stage.id, level: levelRef.current, tier }); publishRef.current(); }
           if (tier >= 3 && Date.now() - autoScrollAt.current > 2500) { autoScrollAt.current = Date.now(); const id = level5Missing(stage, st.spots)[0]; if (id && findIsFix()) { const sp = findGhostSpots()[level5Plan(stage).needed.indexOf(id)]!; applyRef.current({ type: 'drop', touch: -1, creatureId: id, spot: sp, p: l.spots[sp]! }); } else if (id) applyRef.current({ type: 'trayTap', creatureId: id }); } // the last help: the right singer hops onto the stage by itself
         }
-        const cue = lvl === 1 ? lessonCue(stage, l, sv.scrollX.value, st.spots, step) : lvl === 2 ? level2Cue(stage, l, sv.scrollX.value, st.spots, st.muted, step) : lvl === 3 ? level3Cue(stage, st.spots, st.volume, pop ? { spot: pop.spot } : null, step) : lvl === 4 ? level4Cue(stage, l, sv.scrollX.value, st.spots, step) : search && h.tier < 1 ? null : level5Cue(stage, l, sv.scrollX.value, st.spots);
+        const cue = lvl === 1 ? lessonCue(stage, l, sv.scrollX.value, st.spots, step) : lvl === 2 ? level2Cue(stage, l, sv.scrollX.value, st.spots, st.muted, step) : lvl === 3 ? level3Cue(stage, st.spots, st.volume, pop ? { spot: pop.spot } : null, step) : lvl === 4 ? level4Cue(stage, l, sv.scrollX.value, st.spots, step) : search && h.tier < 1 && !(findIsFix() && !progressRef.current.lessonsDone.includes(levelKey(stage.id, levelRef.current))) ? null : level5Cue(stage, l, sv.scrollX.value, st.spots);
         const cur = sv.coach.value;
       if (cue && cue.kind !== cur?.kind) track('coach_cue', { stage: stage.id, kind: cue.kind }); // a hint appeared: the child was idle or stuck
         if ((cue?.kind ?? null) !== (cur?.kind ?? null) || (cue?.spot ?? -1) !== (cur?.spot ?? -1) || (cue?.slot ?? -1) !== (cur?.slot ?? -1) || (cue?.dir ?? 0) !== (cur?.dir ?? 0)) sv.coach.value = cue;
@@ -657,7 +663,6 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
   }, [lesson, run]);
 
   const chrome = lesson !== 'play' && lesson !== 'map' && lesson !== 'done'; // the usual buttons and HUD: not during a level, nor over the map or the success card
-  const onStageCount = session.state.spots.filter(Boolean).length;
   const row = rtl ? 'row-reverse' : 'row';
 
   return (
@@ -677,7 +682,6 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
       )}
       {chrome && <View pointerEvents="box-none" style={[styles.top, { top: insets.top + 6, left: insets.left + 10, right: insets.right + 10, flexDirection: row }]}>
         <IconButton icon="back" label={t('a11y.back')} onPress={onBack} />
-        <Pressable style={styles.world} accessibilityRole="button" accessibilityLabel={t(stage.nameKey as StringKey)} hitSlop={6} onPress={() => { if (!recording) setWorlds((v) => !v); }}><WorldIcon stageId={stage.id} size={34} /></Pressable>
         <View style={{ flex: 1, alignItems: 'center' }}><StageHud stage={stage} state={session.state} discovered={progress.discoveredCombos} compact={width < 700} row={row} /></View>
         <View style={{ flexDirection: row, gap: 10, alignItems: 'center' }}>
           {recording && (() => {
@@ -686,9 +690,9 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
             return <Text style={[styles.rec, warn && styles.recWarn]} accessibilityLabel={t(secs === 1 ? 'a11y.recordingTime.one' : 'a11y.recordingTime', { n: secs })}>{`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`}</Text>;
           })()}
           <View><RecordPulse on={recordCue && !recording} /><IconButton primary icon={recording ? 'stop' : 'record'} label={recording ? t('a11y.stopRecord') : t('a11y.record')} caption={recording ? t('ui.stop') : t('ui.record')} color={recording ? '#FFFFFF' : COLORS.rec} bg={recording ? COLORS.rec : undefined} onPress={onRecord} /></View>
-          <IconButton icon="combos" label={t('a11y.comboBook')} caption={t('ui.combos')} onPress={() => setBook(true)} />
-          <IconButton icon="note" label={t('a11y.songs')} caption={t('ui.songs')} onPress={onSongs} />
-          <IconButton icon="help" label={t('a11y.help')} caption={t('ui.help')} onPress={onHelp} />
+          {/* The secrets are the heart of the game: the one big gold button. Everything else sits in the menu. */}
+          <IconButton icon="combos" label={t('a11y.comboBook')} caption={t('ui.combos')} size={MIN_TOUCH + 8} color="#2A1F00" bg="#FFD84D" onPress={() => setBook(true)} />
+          {!recording && <IconButton icon="gear" label={t('a11y.menu')} onPress={() => setWorlds((v) => !v)} />}
         </View>
       </View>}
       {chrome && <View pointerEvents="box-none" style={[styles.clear, { left: insets.left + 14, top: layout.stageH - 84 }]}>
@@ -703,14 +707,6 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
           engine.playSfx('goal');
           syncScene();
         }} />
-      </View>}
-      {chrome && <View pointerEvents="box-none" style={[styles.clear, { right: insets.right + 14, top: layout.stageH - 84 }]}>
-        {onStageCount > 0 && <IconButton icon="sweep" label={t('a11y.clear')} caption={t('ui.clear')} onPress={() => {
-          const l = layoutRef.current;
-          for (const id of session.state.spots) if (id) { const s = session.state.spots.indexOf(id); goBackAll(id, l.spots[s]!); }
-          session.dispatch({ kind: 'clear' });
-          syncScene();
-        }} />}
       </View>}
 
       {chrome && (() => {
@@ -765,8 +761,14 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
           })}
         </>
       )}
+      {skippable && lesson === 'play' && <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.skip')} style={StyleSheet.absoluteFill} onPress={() => finishNow.current?.()} />}
       {worlds && !recording && (
-        <View style={[styles.worlds, { top: insets.top + 6 + 64, [rtl ? 'right' : 'left']: (rtl ? insets.right : insets.left) + 10 + 56 + 10 }]}>
+        <View style={[styles.worlds, styles.menu, { top: insets.top + 6 + 76, [rtl ? 'left' : 'right']: (rtl ? insets.left : insets.right) + 10 }]}>
+          <View style={{ flexDirection: row, gap: 14 }}>
+            <IconButton icon="note" label={t('a11y.songs')} caption={t('ui.songs')} onPress={() => { setWorlds(false); onSongs(); }} />
+            <IconButton icon="help" label={t('a11y.help')} caption={t('ui.help')} onPress={() => { setWorlds(false); onHelp(); }} />
+          </View>
+          <View style={{ flexDirection: row, gap: 8, justifyContent: 'center' }}>
           {STAGES.filter((st) => st.id !== stage.id).map((st) => {
             const locked = !FREE_STAGE_IDS.includes(st.id) && !progress.unlocked;
             return (
@@ -778,6 +780,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
               </Pressable>
             );
           })}
+          </View>
         </View>
       )}
       {lesson === 'play' && lessonDir !== 0 && <TrayArrow side={lessonDir > 0 ? 'right' : 'left'} y={layout.tray.y + layout.tray.h / 2} offset={(lessonDir > 0 ? insets.right : insets.left) + 6} label={t(lessonDir > 0 ? 'a11y.trayRight' : 'a11y.trayLeft')} onPress={scrollToLit} />}
@@ -855,6 +858,7 @@ const styles = StyleSheet.create({
   missionPip: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: 'rgba(255,255,255,0.22)' },
   missionPipOn: { backgroundColor: COLORS.glow },
   worlds: { position: 'absolute', gap: 6, zIndex: 5 },
+  menu: { gap: 12, padding: 12, borderRadius: 22, backgroundColor: 'rgba(27,19,64,0.96)', borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center' },
   wlock: { position: 'absolute', right: -4, bottom: -4, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(27,19,64,0.96)', alignItems: 'center', justifyContent: 'center' },
   toast: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFE8A3', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 24, elevation: 6 },
   toastText: { color: '#2A1F00', fontSize: 20, fontWeight: '800' },

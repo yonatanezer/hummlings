@@ -156,6 +156,8 @@ export const en = {
   'a11y.songs': 'My songs',
   'a11y.settings': 'Settings',
   'a11y.clear': 'Clear the stage',
+  'a11y.menu': 'Menu',
+  'a11y.skip': 'Skip',
   'a11y.play': 'Play',
   'a11y.pause': 'Pause',
   'a11y.share': 'Share',

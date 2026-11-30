@@ -65,7 +65,7 @@ export function computeLayout(W: number, H: number, creatureCountArg?: number, p
 export function spotAt(l: Layout, p: Pt): number {
   let best = -1;
   let bestD = Infinity;
-  const reach = l.size * 0.62; // generous: a child's finger is not precise
+  const reach = l.size * 0.9; // generous: a child's finger is not precise (the nearest spot wins, so wider reach does not mix up neighbours)
   l.spots.forEach((s, i) => {
     // body centre sits half a body above the feet
     const d = Math.hypot(p.x - s.x, p.y - (s.y - l.size * 0.5));

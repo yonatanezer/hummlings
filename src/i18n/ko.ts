@@ -158,6 +158,8 @@ export const ko: Record<StringKey, string> = {
   'a11y.songs': '내 노래',
   'a11y.settings': '설정',
   'a11y.clear': '무대 비우기',
+  'a11y.menu': '메뉴',
+  'a11y.skip': '건너뛰기',
   'a11y.play': '재생',
   'a11y.pause': '일시 정지',
   'a11y.share': '공유',

@@ -158,6 +158,8 @@ export const he: Record<StringKey, string> = {
   'a11y.songs': 'השירים שלי',
   'a11y.settings': 'הגדרות',
   'a11y.clear': 'ניקוי הבמה',
+  'a11y.menu': 'תפריט',
+  'a11y.skip': 'דילוג',
   'a11y.play': 'הפעלה',
   'a11y.pause': 'השהיה',
   'a11y.share': 'שיתוף',

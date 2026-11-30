@@ -158,6 +158,8 @@ export const ja: Record<StringKey, string> = {
   'a11y.songs': 'わたしの うた',
   'a11y.settings': 'せってい',
   'a11y.clear': 'ステージを からにする',
+  'a11y.menu': 'メニュー',
+  'a11y.skip': 'スキップ',
   'a11y.play': 'さいせい',
   'a11y.pause': 'いちじ ていし',
   'a11y.share': 'シェア',

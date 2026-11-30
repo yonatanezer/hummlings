@@ -158,6 +158,8 @@ export const ru: Record<StringKey, string> = {
   "a11y.songs": "Мои песни",
   "a11y.settings": "Настройки",
   "a11y.clear": "Очистить сцену",
+  "a11y.menu": "Меню",
+  "a11y.skip": "Пропустить",
   "a11y.play": "Играть",
   "a11y.pause": "Пауза",
   "a11y.share": "Поделиться",

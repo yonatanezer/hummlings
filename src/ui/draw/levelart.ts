@@ -146,9 +146,30 @@ export function drawFloorRing(sk: SkiaApi, c: Canvas, x: number, y: number, R: n
   c.drawOval(rect(x - R * e, y - R * e * 0.24, 2 * R * e, R * e * 0.48), paint(sk, color, qa(0.75 * (1 - k)), STROKE, Math.round(4 * (1 - k)) + 1));
 }
 
-/** The night of the pond for the map: sky, moon, stars, water, lily pads, reeds. */
-function drawMapBackdrop(sk: SkiaApi, c: Canvas, W: number, H: number, t: number, a: number) {
+/** The map of the worlds after the pond: the world's own sky and floor colours, its glow as a low sun or moon, twinkling lights and soft hills. */
+function drawWorldMapBackdrop(sk: SkiaApi, c: Canvas, W: number, H: number, t: number, a: number, pal: { sky: string; floor: string; glow: string }) {
   'worklet';
+  c.drawRect(rect(0, 0, W, H), gradientPaint(sk, 0, 0, 0, H, [mix(pal.sky, '#0B0722', 0.45), pal.sky, mix(pal.sky, pal.floor, 0.6)], a));
+  const mx = W * 0.84, my = H * 0.22;
+  c.drawCircle(mx, my, H * 0.5, radialPaint(sk, mx, my, H * 0.5, [pal.glow, '#00000000'], 0.32 * a));
+  c.drawCircle(mx, my, H * 0.066, paint(sk, mix(pal.glow, '#FFFFFF', 0.6), a));
+  for (let i = 0; i < 30; i++) {
+    const tw = 0.5 + 0.5 * Math.sin(t / 650 + i * 1.9);
+    c.drawCircle(unit(i) * W, unit(i + 50) * H * 0.6, 0.7 + unit(i + 90) * 1.5, paint(sk, mix(pal.glow, '#FFFFFF', 0.7), qa((0.25 + 0.6 * tw) * a)));
+  }
+  for (let j = 0; j < 3; j++) {
+    const y0 = H * (0.72 + j * 0.08), q = sk.PathBuilder.Make();
+    q.moveTo(0, H);
+    for (let k = 0; k <= 24; k++) q.lineTo((k / 24) * W, y0 + Math.sin(k * 0.55 + j * 2.1) * H * 0.035);
+    q.lineTo(W, H); q.close();
+    c.drawPath(q.build(), paint(sk, mix(pal.floor, '#0B0722', 0.5 - j * 0.18), a));
+  }
+}
+
+/** The night of the pond for the map: sky, moon, stars, water, lily pads, reeds. */
+function drawMapBackdrop(sk: SkiaApi, c: Canvas, W: number, H: number, t: number, a: number, pal?: { sky: string; floor: string; glow: string }) {
+  'worklet';
+  if (pal) { drawWorldMapBackdrop(sk, c, W, H, t, a, pal); return; } // the other worlds have a landscape of their own colours
   c.drawRect(rect(0, 0, W, H), gradientPaint(sk, 0, 0, 0, H, ['#2C1B7C', '#170E4C', '#0A0620'], a));
   const mx = W * 0.84, my = H * 0.2;
   c.drawCircle(mx, my, H * 0.5, radialPaint(sk, mx, my, H * 0.5, ['#FFE9A8', '#00000000'], 0.3 * a));
@@ -191,12 +212,12 @@ function bez(p0: number, c1: number, c2: number, p1: number, u: number): number 
 }
 
 /** The level map: a night pond, a rope of gold along the levels done, glossy circles, a hummling that walks to the next one. Numbers and touch targets are the screen's. */
-export function drawLevelMapScreen(sk: SkiaApi, c: Canvas, W: number, H: number, t: number, v: ScreenView, mascot: Creature | undefined) {
+export function drawLevelMapScreen(sk: SkiaApi, c: Canvas, W: number, H: number, t: number, v: ScreenView, mascot: Creature | undefined, pal?: { sky: string; floor: string; glow: string }) {
   'worklet';
   const age = t - v.since, a = ease(age / 280);
   const n = v.states.length;
   const L = mapLayout(W, H, n, v.rtl);
-  drawMapBackdrop(sk, c, W, H, t, a);
+  drawMapBackdrop(sk, c, W, H, t, a, pal);
   const pts = [...L.nodes, L.free];
   const allDone = v.states.every((s) => s === 'done');
   // the path: a gold rope over the finished part, dots over the rest

@@ -20,7 +20,7 @@ import type { SceneInput } from '../src/ui/draw/scene';
 import type { TapEffect } from '../src/ui/draw/scenery';
 import { initHome } from './home';
 import { isRtl, resolveLang, setLang, t as tr } from '../src/i18n';
-import { findIsSearch, findLit, findRetarget, findComboIndex, findIsFix, findGhostSpots, findWrong, helpTier, kindOf, litDirection, litFirstSlot, selectLevel, starsByHelp, lessonFinishMs, LESSON_LAYERS, LESSON_SCROLL_WAIT_MS, setLevel5Combo, QUIET_BELOW, level5Cue, level5Ghosts, level5Missing, level5Plan, level5Step, slotScrollTarget, level4Cue, level4Step, level2Cue, level2Step, level3Cue, level3Step, levelBand, levelMapStates, levelMapStars, bestStars, worldStart, LESSON_LEVELS, lessonCue, lessonLit, lessonPickable, lessonScrollTarget, lessonStep, lessonSteps, lessonTotalCoins, levelKey, type LessonFx, type LessonLevel, type LessonView } from '../src/core/lesson';
+import { findIsSearch, findIsInvite, findLit, findRetarget, findComboIndex, findIsFix, findGhostSpots, findWrong, helpTier, kindOf, litDirection, litFirstSlot, selectLevel, starsByHelp, lessonFinishMs, LESSON_LAYERS, LESSON_SCROLL_WAIT_MS, setLevel5Combo, QUIET_BELOW, level5Cue, level5Ghosts, level5Missing, level5Plan, level5Step, slotScrollTarget, level4Cue, level4Step, level2Cue, level2Step, level3Cue, level3Step, levelBand, levelMapStates, levelMapStars, bestStars, worldStart, LESSON_LEVELS, lessonCue, lessonLit, lessonPickable, lessonScrollTarget, lessonStep, lessonSteps, lessonTotalCoins, levelKey, type LessonFx, type LessonLevel, type LessonView } from '../src/core/lesson';
 import { songIdentity, songLine, songProximity } from '../src/core/songs';
 import type { CoachCue } from '../src/core/coach';
 import { doneCoinRow, doneLayout, introLayout, mapLayout, type ScreenView } from '../src/core/levelscreens';
@@ -206,11 +206,11 @@ function frame(t: number) {
     const search = lvl === 5 && findIsSearch();
     if (search && step < nSteps - 1) {
       const quietMs = tracker.activeCount > 0 ? 0 : t - Math.max(lessonTouchAt, m.sinceMs);
-      const tier = Math.max(help.manual, helpTier(quietMs, wrongTries - help.wrongBase));
+      const tier = Math.max(help.manual, helpTier(quietMs, wrongTries - help.wrongBase, findIsInvite()));
       if (tier !== help.tier) { help.tier = tier; help.max = Math.max(help.max, tier); }
       if (tier >= 3 && t - lessonScrollAt > 2500) { lessonScrollAt = t; const id = level5Missing(stage, st.spots)[0]; if (id && findIsFix()) { const sp = findGhostSpots()[level5Plan(stage).needed.indexOf(id)]!; apply({ type: 'drop', touch: -1, creatureId: id, spot: sp, p: layout.spots[sp]! }, t); } else if (id) apply({ type: 'trayTap', creatureId: id }, t); } // the last help: the right singer hops onto the stage
     }
-    coach = lvl === 1 ? lessonCue(stage, layout, scrollX, st.spots, step) : lvl === 2 ? level2Cue(stage, layout, scrollX, st.spots, st.muted, step) : lvl === 3 ? level3Cue(stage, st.spots, st.volume, popup ? { spot: popup.spot } : null, step) : lvl === 4 ? level4Cue(stage, layout, scrollX, st.spots, step) : search && help.tier < 1 ? null : level5Cue(stage, layout, scrollX, st.spots);
+    coach = lvl === 1 ? lessonCue(stage, layout, scrollX, st.spots, step) : lvl === 2 ? level2Cue(stage, layout, scrollX, st.spots, st.muted, step) : lvl === 3 ? level3Cue(stage, st.spots, st.volume, popup ? { spot: popup.spot } : null, step) : lvl === 4 ? level4Cue(stage, layout, scrollX, st.spots, step) : search && help.tier < 1 && !(findIsFix() && !lessonsDone.has(levelKey(stage.id, lessonLevel))) ? null : level5Cue(stage, layout, scrollX, st.spots);
     const lits = lvl === 5 ? findLit(stage, st.spots, help.tier) : undefined;
     lessonView = lvl === 1
       ? { slots: LESSON_LAYERS.map((l) => LAYER_COLORS[l]), dim: false, lit: lessonLit(step), prev: m.prev, since: m.since, done: step, topY: 34, fx: m.fx }
@@ -555,12 +555,12 @@ async function openStage(i: number) {
   await engine.init();
   await Promise.all([engine.loadStage(stage), loadAtlas(stage.id)]);
   session = new Session(stage, engine, {
-    onCelebration: (id, bar) => { const c = stage.combos.find((q) => q.id === id)!; celebration = { comboId: id, creatureIds: [...c.creatureIds], startBeat: bar * 4 }; found.add(id); store.set('hum.combos', [...found]); engine.playSfx('combo'); toast(`${P.star(30)}${P.book(30)}<span>${en['combo.found']}</span>`);
+    onCelebration: (id, bar) => { const c = stage.combos.find((q) => q.id === id)!; celebration = { comboId: id, creatureIds: [...c.creatureIds], startBeat: bar * 4 }; found.add(id); store.set('hum.combos', [...found]); engine.playSfx('combo'); toast(`${P.star(30)}${P.book(30)}<span>${tr('combo.found' as never)}</span>`);
       if (lessonMode === 'play' && kindNow() === 5) findRetarget(stage, session!.state.spots);
       if (lessonMode === 'play' && kindNow() === 5 && id === level5Plan(stage).comboId) { const before = lessonStepNow(); comboFound = true; lessonLanded(before, Math.max(0, session!.state.spots.findIndex(Boolean)), performance.now()); } // level 5: the secret combo was found
     },
     onCelebrationEnd: () => { celebration = null; },
-    onGoal: (key) => { stickers.add(key); store.set('hum.goals', [...stickers]); if (lessonMode === 'play' || lessonMode === 'done') return; /* a level has its own cheer */ engine.playSfx('goal'); toast(`${P.sticker(30)}${GOAL_PICTO[key.split(':')[1]!]?.(24) ?? ''}<span>${(en as Record<string, string>)['goal.' + key.split(':')[1]]}</span>`); burst(W / 2, H * 0.3, ['#FFC857', '#FFFFFF', '#5FE3C0'], 16, 'star', performance.now(), 220); },
+    onGoal: (key) => { stickers.add(key); store.set('hum.goals', [...stickers]); if (lessonMode === 'play' || lessonMode === 'done') return; /* a level has its own cheer */ engine.playSfx('goal'); toast(`${P.sticker(30)}${GOAL_PICTO[key.split(':')[1]!]?.(24) ?? ''}<span>${tr(('goal.' + key.split(':')[1]) as never)}</span>`); burst(W / 2, H * 0.3, ['#FFC857', '#FFFFFF', '#5FE3C0'], 16, 'star', performance.now(), 220); },
   }, [...found], [...stickers]);
   session.countIn = true;
   session.start();
@@ -638,13 +638,13 @@ function openBook() {
     const dots = document.createElement('div'); dots.className = 'combo' + (f ? ' found' : ''); dots.style.display = 'flex'; dots.style.gap = '6px';
     dots.innerHTML = [0, 1, 2, 3].map((i) => `<i class="${f || i < n ? 'lit' : ''}"></i>`).join('');
     card.append(cv, dots);
-    if (f) { const b = document.createElement('button'); b.textContent = 'Replay the show'; b.addEventListener('click', () => { $('book').classList.add('hide'); s.replayCombo(c.id); }); card.append(b); }
+    if (f) { const b = document.createElement('button'); b.textContent = '▶'; b.setAttribute('aria-label', tr('a11y.comboBook' as never)); b.addEventListener('click', () => { $('book').classList.add('hide'); s.replayCombo(c.id); }); card.append(b); }
     cardsEl.append(card);
   });
   const gs = document.createElement('div'); gs.className = 'goals';
-  gs.innerHTML = `<h3>${P.sticker(26)} ${(en as Record<string, string>)['goal.title']}</h3>` + s.goals.progress(s.state, s.discoveredInStage).map((g) => {
+  gs.innerHTML = `<h3>${P.sticker(26)} ${tr('goal.title' as never)}</h3>` + s.goals.progress(s.state, s.discoveredInStage).map((g) => {
     const d = stickers.has(`${stage.id}:${g.id}`);
-    return `<div class="goal${d ? ' done' : ''}"><span class="gp">${GOAL_PICTO[g.id]!(30)}</span><span class="gt"><b>${(en as Record<string, string>)['goal.' + g.id]}</b><small>${(en as Record<string, string>)['goal.' + g.id + '.desc']}</small></span>${P.dots(d ? g.total : g.n, g.total)}${d ? P.star(24) : ''}</div>`;
+    return `<div class="goal${d ? ' done' : ''}"><span class="gp">${GOAL_PICTO[g.id]!(30)}</span><span class="gt"><b>${tr('goal.' + g.id as never)}</b><small>${tr('goal.' + g.id + '.desc' as never)}</small></span>${P.dots(d ? g.total : g.n, g.total)}${d ? P.star(24) : ''}</div>`;
   }).join('');
   cardsEl.append(gs);
   $('book').classList.remove('hide');
@@ -656,7 +656,7 @@ function showHelp() {
   const v = $('helpVid') as HTMLVideoElement;
   v.src = `help/${helpStep + 1}.mp4`;
   void v.play().catch(() => { /* autoplay may need a tap */ });
-  $('helpTxt').textContent = (en as Record<string, string>)[`help.step${helpStep + 1}`]!;
+  $('helpTxt').textContent = tr(`help.step${helpStep + 1}` as never)!;
   $('hDots').innerHTML = Array.from({ length: 7 }, (_, i) => `<i class="${i === helpStep ? 'on' : ''}"></i>`).join('');
 }
 $('helpBtn').addEventListener('click', () => { $('helpBtn').classList.remove('pulse'); helpStep = 0; showHelp(); $('help').classList.remove('hide'); });
@@ -683,13 +683,13 @@ function stopRecording() {
   recording = false; setRecUi();
   if (!song) return;
   const all = [...loadSongs(), song]; saveSongs(all);
-  toast(`${P.sticker(30)}<span>${en['rec.saved']}</span>`);
+  toast(`${P.sticker(30)}<span>${tr('rec.saved' as never)}</span>`);
   renderSongs();
 }
 $('recBtn').addEventListener('click', () => {
   if (!session || !ready || playMode) return;
   if (recording) return stopRecording();
-  if (loadSongs().length >= MAX_SONGS) { toast(`<span>${en['songs.limit']}</span>`); return; }
+  if (loadSongs().length >= MAX_SONGS) { toast(`<span>${tr('songs.limit' as never)}</span>`); return; }
   session.startRecording(); recording = true; setRecUi();
 });
 setInterval(() => {
@@ -704,7 +704,7 @@ setInterval(() => {
 function renderSongs() {
   const list = loadSongs();
   const el = $('songList');
-  if (!list.length) { el.innerHTML = `<div class="empty">${P.sticker(48)}<p>No songs yet</p><p class="hint">Tap the red record button on the stage, play something, and your song shows up here.</p></div>`; return; }
+  if (!list.length) { el.innerHTML = `<div class="empty">${P.sticker(48)}<p>${tr('songs.empty' as never)}</p><p class="hint">${tr('songs.emptyHint' as never)}</p></div>`; return; }
   el.innerHTML = '';
   [...list].reverse().forEach((song) => {
     const st = stageOf(song);
@@ -713,7 +713,7 @@ function renderSongs() {
     const btn = (label: string, svgHtml: string, fn: () => void, cls = '') => { const b = document.createElement('button'); b.className = `ic ${cls}`; b.setAttribute('aria-label', label); b.title = label; b.innerHTML = svgHtml; b.addEventListener('click', fn); return b; };
     row.append(
       btn('Play', P.play(24), () => { $('songs').classList.add('hide'); void playSong(song); }),
-      btn('Download song', '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 15V4M8 8l4-4 4 4M5 12v8h14v-8"/></svg>', () => void exportWav(song)),
+      btn(tr('songs.share' as never), '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 15V4M8 8l4-4 4 4M5 12v8h14v-8"/></svg>', () => void exportWav(song)),
       btn('Delete. Tap again to confirm.', '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>', () => {}, 'del'),
     );
     const del = row.querySelector('.del') as HTMLButtonElement;
