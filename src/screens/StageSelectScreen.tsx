@@ -40,6 +40,18 @@ export function StageSelectScreen({ onPick, onLocked, onSettings, onSongs, onHel
   const fadeStyle = useAnimatedStyle(() => ({ opacity: 0.25 + 0.75 * fade.value, transform: [{ translateY: (1 - fade.value) * 10 }] }));
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const playSize = Math.max(64, Math.min(96, height * 0.2));
+  const total = stage.combos.length;
+  const ring = useMemo(() => {
+    const box = playSize + 28, r = playSize / 2 + 10, rec = Skia.PictureRecorder(), cv = rec.beginRecording(Skia.XYWHRect(0, 0, box, box));
+    const seg = 360 / total, gap = Math.min(10, seg * 0.3);
+    for (let i = 0; i < total; i++) {
+      const oval = Skia.XYWHRect(box / 2 - r, box / 2 - r, 2 * r, 2 * r);
+      const paint = Skia.Paint(); paint.setStyle(1); paint.setStrokeWidth(6); paint.setStrokeCap(1); paint.setAntiAlias(true);
+      paint.setColor(Skia.Color(i < foundSel ? '#FFD84D' : 'rgba(255,255,255,0.25)'));
+      cv.drawArc(oval, -90 + i * seg + gap / 2, seg - gap, false, paint);
+    }
+    return rec.finishRecordingAsPicture();
+  }, [playSize, total, foundSel]);
   const backdrop = useMemo(() => {
     const rec = Skia.PictureRecorder();
     const canvas = rec.beginRecording(Skia.XYWHRect(0, 0, width, height));
@@ -123,12 +135,16 @@ export function StageSelectScreen({ onPick, onLocked, onSettings, onSongs, onHel
           <WorldIcon stageId={stage.id} size={34} />
           <Text style={styles.worldName} numberOfLines={1}>{t(stage.nameKey as StringKey)}</Text>
         </View>
+        <View style={{ width: playSize + 28, height: playSize + 28, alignItems: 'center', justifyContent: 'center' }}>
+          {/* the secrets found in this world: one gold segment of the ring for each */}
+          <Canvas style={StyleSheet.absoluteFill} pointerEvents="none"><Picture picture={ring} /></Canvas>
         <Pressable accessibilityRole="button" accessibilityLabel={`${t(stage.nameKey as StringKey)}${lockedSel ? ', ' + t('select.locked') : ''}. ${t('a11y.play')}`} accessibilityHint={lockedSel ? undefined : t('select.found', { n: foundSel, m: stage.combos.length })}
           onPress={() => { hapticLight(); if (lockedSel) onLocked(stage.id); else onPick(stage.id); }}
           style={({ pressed }) => [{ width: playSize, height: playSize, borderRadius: playSize / 2, backgroundColor: COLORS.ok, borderWidth: 4, borderColor: firstVisit && sel === 0 ? COLORS.glow : 'rgba(255,255,255,0.85)', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
           <Icon name={lockedSel ? 'note' : 'play'} size={playSize * 0.5} color="#0F3D33" />
           {lockedSel && <View style={styles.playLock}><Icon name="lock" size={16} color="#FFE8A3" /></View>}
         </Pressable>
+        </View>
         <View style={{ flexDirection: row, gap: 8, alignItems: 'center' }} pointerEvents="none">
           {STAGES.map((st, i) => <View key={st.id} style={[styles.pageDot, i === sel && styles.pageDotOn]} />)}
         </View>
