@@ -655,6 +655,17 @@ function openBook() {
 $('bookBtn').addEventListener('click', openBook);
 $('book').addEventListener('click', (e) => { if (e.target === $('book') || (e.target as HTMLElement).closest('.x')) $('book').classList.add('hide'); });
 $('clear').style.display = 'none'; // like the app: no sweep button next to the record button (a stray tap emptied the stage)
+/** Keyboard and screen readers only reach the layer that is showing: the buttons under the home screen are skipped while it is up. */
+{
+  const splashEl = $('splash');
+  const syncTabs = () => { const up = !splashEl.classList.contains('hide'); document.querySelectorAll<HTMLElement>('button').forEach((b) => { if (splashEl.contains(b)) return; if (up) b.setAttribute('tabindex', '-1'); else b.removeAttribute('tabindex'); }); };
+  new MutationObserver(syncTabs).observe(splashEl, { attributes: true, attributeFilter: ['class'] });
+  syncTabs();
+}
+{
+  const L: Record<string, string> = { 'Record': 'a11y.record', 'Stop recording': 'a11y.stopRecord', 'My songs': 'songs.title', 'Close': 'a11y.close', 'Combo book': 'a11y.comboBook', 'How to play': 'help.title', 'Hint': 'a11y.hint', 'Clear the stage': 'a11y.clear', 'Surprise band': 'a11y.surprise', 'Level map': 'a11y.levelMap', 'Scroll left': 'a11y.trayLeft', 'Scroll right': 'a11y.trayRight' };
+  document.querySelectorAll<HTMLElement>('[aria-label]').forEach((el) => { const k = L[el.getAttribute('aria-label') ?? '']; if (k) { const v = tr(k as never); el.setAttribute('aria-label', v); if (el.hasAttribute('title')) el.setAttribute('title', v); } });
+}
 let helpStep = 0;
 document.querySelectorAll<HTMLElement>('[data-t]').forEach((el) => { el.textContent = tr(el.dataset.t as never); }); // the sheet titles speak the player's language
 /** The help pictures are drawn live by the app's own help drawing (no video files needed), in a loop while the help is open. */
@@ -704,7 +715,7 @@ function setRecUi() {
 }
 function stopRecording() {
   if (!session || !session.recorder) return;
-  const song = session.stopRecording({ id: `song_${Date.now()}`, name: autoName(loadSongs().map((x) => x.name)), createdAt: Date.now() });
+  const song = session.stopRecording({ id: `song_${Date.now()}`, name: autoName(loadSongs().map((x) => x.name), (n) => tr('songs.defaultName' as never, { n } as never)), createdAt: Date.now() });
   recording = false; setRecUi();
   if (!song) return;
   const all = [...loadSongs(), song]; saveSongs(all);
@@ -734,7 +745,7 @@ function renderSongs() {
   [...list].reverse().forEach((song) => {
     const st = stageOf(song);
     const row = document.createElement('div'); row.className = 'srow';
-    row.innerHTML = `<span class="wi">${worldIconSvg(st.id, 30)}</span><div class="sinfo"><input class="sname" value="${song.name.replace(/"/g, '&quot;')}" maxlength="24" aria-label="Song name"><small>${fmt(song.bars, st.bpm)} · ${song.bars} bars · ${new Date(song.createdAt).toLocaleDateString()}</small></div>`;
+    row.innerHTML = `<span class="wi">${worldIconSvg(st.id, 30)}</span><div class="sinfo"><input class="sname" value="${song.name.replace(/"/g, '&quot;')}" maxlength="24" aria-label="${tr('songs.rename' as never)}"><small>${fmt(song.bars, st.bpm)} · ${tr('songs.bars' as never, { n: song.bars } as never)} · ${new Date(song.createdAt).toLocaleDateString()}</small></div>`;
     const btn = (label: string, svgHtml: string, fn: () => void, cls = '') => { const b = document.createElement('button'); b.className = `ic ${cls}`; b.setAttribute('aria-label', label); b.title = label; b.innerHTML = svgHtml; b.addEventListener('click', fn); return b; };
     row.append(
       btn('Play', P.play(24), () => { $('songs').classList.add('hide'); void playSong(song); }),
@@ -790,7 +801,7 @@ $('stopPlay').addEventListener('click', stopPlayback);
 
 async function exportWav(song: Song) {
   const st = stageOf(song);
-  toast('<span>Preparing your song…</span>');
+  toast(`<span>${tr('songs.share' as never)}…</span>`);
   try {
     await engine.init();
     const files = [...st.creatures.map((c) => c.loopFile), ...st.combos.map((c) => c.bonusLoopFile)];
@@ -802,7 +813,7 @@ async function exportWav(song: Song) {
     if (nav.canShare?.({ files: [file] })) { await nav.share!({ files: [file], title: song.name }); return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); a.remove();
     toast('<span>Your audio file is ready. If nothing downloaded, your browser may have blocked it. The app can share songs directly.</span>');
-  } catch { toast('<span>Could not make the audio file. Please try again.</span>'); }
+  } catch { toast(`<span>${tr('songs.exportError' as never)}</span>`); }
 }
 renderSongs();
 

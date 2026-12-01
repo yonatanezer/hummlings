@@ -115,7 +115,7 @@ button.lb span{display:none}
 /* short screens (phone landscape): one compact row so the toolbar never covers the singers */
 @media (max-height:540px){
   #bar{flex-wrap:nowrap;gap:6px;padding:6px max(10px,env(safe-area-inset-right,0px)) 8px max(10px,env(safe-area-inset-left,0px))}
-  button{min-height:44px}button.ic{min-width:44px;padding:0 8px}
+  button{min-height:52px}button.ic{min-width:52px;padding:0 8px}
   #worlds{gap:6px!important}#worlds button{padding:0 8px;min-height:44px}#worlds .long,#worlds .short{display:none!important}
   #worlds .wi svg{width:28px;height:28px}
   .acts{gap:6px}button.ic svg{width:22px;height:22px}
@@ -126,7 +126,7 @@ button.lb span{display:none}
 }
 #beat{width:10px;height:10px;border-radius:50%;background:#FF7AA8;display:block}
 button{flex:none}
-button.ic{min-width:52px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.ic{min-width:56px;min-height:56px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 button.lb span{font-size:15px}
 @keyframes pul{0%,100%{box-shadow:0 0 0 0 rgba(255,224,102,.7)}50%{box-shadow:0 0 0 10px rgba(255,224,102,0)}}button.pulse{animation:pul 1.6s infinite;border-color:#FFE066}
 svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}svg .fill{fill:currentColor;stroke:none}
