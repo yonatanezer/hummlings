@@ -80,7 +80,9 @@ export function StageSelectScreen({ onPick, onLocked, onSettings, onSongs, onHel
     pulse.value = withSequence(withTiming(1, { duration: 80 }), withTiming(0, { duration: 280 }));
   };
   return (
-    <View style={styles.root}>
+    <View style={styles.root}
+      onTouchStart={(e) => { swipe.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }; }}
+      onTouchEnd={(e) => { const s0 = swipe.current; swipe.current = null; if (!s0) return; const dx = e.nativeEvent.pageX - s0.x, dy = e.nativeEvent.pageY - s0.y; if (Math.abs(dx) > 70 && Math.abs(dy) < 60) go(dx < 0 ? 1 : -1); }}>{/* a swipe anywhere changes the world; the arrows and dots are for fingers that do not swipe */}
       <Canvas style={StyleSheet.absoluteFill} pointerEvents="none"><Picture picture={backdrop} /></Canvas>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <Image source={HOME_ART.planetRing} style={{ position: 'absolute', left: width * 0.8, top: height * 0.2, width: 78, height: 45, opacity: 0.9 }} resizeMode="contain" />
@@ -116,10 +118,6 @@ export function StageSelectScreen({ onPick, onLocked, onSettings, onSongs, onHel
           <IconButton icon="gear" art={HOME_ART.btnGear} size={60} label={t('a11y.settings')} caption={t('ui.settings')} onPress={onSettings} />
         </View>
       </View>
-      {/* a swipe anywhere changes the world; the arrows and dots are for fingers that do not swipe */}
-      <View style={StyleSheet.absoluteFill} pointerEvents="box-none"
-        onTouchStart={(e) => { swipe.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }; }}
-        onTouchEnd={(e) => { const s0 = swipe.current; swipe.current = null; if (!s0) return; const dx = e.nativeEvent.pageX - s0.x, dy = e.nativeEvent.pageY - s0.y; if (Math.abs(dx) > 70 && Math.abs(dy) < 60) go(dx < 0 ? 1 : -1); }} />
       <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, right: 0, top: geo.top + geo.height + 6, alignItems: 'center', gap: 10 }, fadeStyle]}>
         <View style={{ flexDirection: row, alignItems: 'center', gap: 10 }} pointerEvents="none">
           <WorldIcon stageId={stage.id} size={34} />
