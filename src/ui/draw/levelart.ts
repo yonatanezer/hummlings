@@ -309,9 +309,9 @@ export function drawLevelMapScreen(sk: SkiaApi, c: Canvas, W: number, H: number,
   const b = L.back;
   c.drawCircle(b.x, b.y, b.r, paint(sk, '#1B1340', 0.94 * a));
   c.drawCircle(b.x, b.y, b.r, paint(sk, '#FFFFFF', 0.5 * a, STROKE, 2.4));
-  const dirB = v.rtl ? -1 : 1;
+  // a cross, as on the levels: this one leaves the map (the big green circle is the way on, an arrow here was taken for "forward" in right-to-left languages)
   const bq = sk.PathBuilder.Make();
-  bq.moveTo(b.x + 5 * dirB, b.y - 10); bq.lineTo(b.x - 5 * dirB, b.y); bq.lineTo(b.x + 5 * dirB, b.y + 10);
+  bq.moveTo(b.x - 9, b.y - 9); bq.lineTo(b.x + 9, b.y + 9); bq.moveTo(b.x + 9, b.y - 9); bq.lineTo(b.x - 9, b.y + 9);
   c.drawPath(bq.build(), paint(sk, '#FFFFFF', a, STROKE, 3.6));
   const cb = L.coins;
   c.drawRRect(sk.RRectXY(rect(cb.x, cb.y, cb.w, cb.h), cb.h / 2, cb.h / 2), paint(sk, '#1B1340', 0.94 * a));

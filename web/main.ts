@@ -19,6 +19,7 @@ import { drawComboCard } from '../src/ui/draw/comboCard';
 import type { SceneInput } from '../src/ui/draw/scene';
 import type { TapEffect } from '../src/ui/draw/scenery';
 import { initHome } from './home';
+import { drawHelpStep } from '../src/ui/draw/help';
 import { isRtl, resolveLang, setLang, t as tr } from '../src/i18n';
 import { findIsSearch, findIsInvite, findLit, findRetarget, findComboIndex, findIsFix, findGhostSpots, findWrong, helpTier, kindOf, litDirection, litFirstSlot, selectLevel, starsByHelp, lessonFinishMs, LESSON_LAYERS, LESSON_SCROLL_WAIT_MS, setLevel5Combo, QUIET_BELOW, level5Cue, level5Ghosts, level5Missing, level5Plan, level5Step, slotScrollTarget, level4Cue, level4Step, level2Cue, level2Step, level3Cue, level3Step, levelBand, levelMapStates, levelMapStars, bestStars, worldStart, LESSON_LEVELS, lessonCue, lessonLit, lessonPickable, lessonScrollTarget, lessonStep, lessonSteps, lessonTotalCoins, levelKey, type LessonFx, type LessonLevel, type LessonView } from '../src/core/lesson';
 import { songIdentity, songLine, songProximity } from '../src/core/songs';
@@ -114,6 +115,7 @@ let coins = (() => { try { return Math.max(0, Number(localStorage.getItem('hum.c
 let lessonMode: 'map' | 'play' | 'done' | null = null; // 'map' = the level map is up
 let lessonLevel: LessonLevel = 1; // 1: four groups lit one at a time, 2: my band (silence, wake, choose), 3: volume (lower, raise, star)
 let silenced = false; // level 2: a singer was silenced at least once
+let raised = false;
 let quiet = false; // level 3: a singer's volume went under the quiet line at least once
 let swaps = 0; // level 4: how many times a singer on stage was replaced
 let comboFound = false; // level 5: the secret combo's celebration began
@@ -124,7 +126,7 @@ const lessonStepNow = (): number => {
   const st = session?.state;
   if (!st) return 0;
   const k = kindNow();
-  return k === 1 ? lessonStep(stage, st.spots) : k === 2 ? level2Step(st.spots, st.muted, silenced) : k === 3 ? level3Step(st.spots, st.volume, st.solo, quiet) : k === 4 ? level4Step(swaps) : level5Step(stage, st.spots, comboFound);
+  return k === 1 ? lessonStep(stage, st.spots) : k === 2 ? level2Step(st.spots, st.muted, silenced) : k === 3 ? (() => { const r = level3Step(st.spots, st.volume, st.solo, quiet, raised); if (r >= 2) raised = true; return r; })() : k === 4 ? level4Step(swaps) : level5Step(stage, st.spots, comboFound);
 };
 const lessonMeta = { step: -1, prev: null as Layer | null, since: 0, sinceMs: 0, fx: [] as LessonFx[] };
 let screenView: ScreenView | null = null; // the map, the success card or the level banner: drawn by the scene
@@ -302,7 +304,7 @@ function placeBand(t: number) {
     placedAnim.set(id, { since: t + k * 140, from: { x: layout.slotPos[i]!.x - scrollX, y: layout.slotPos[i]!.y } });
     s.dispatch({ kind: 'drop', creatureId: id, spot: band.spots[k]! });
   });
-  s.countIn = false; hint = false; silenced = false; quiet = false; swaps = 0; comboFound = false; wrongTries = 0; help.tier = 0; help.max = 0; help.manual = 0; help.wrongBase = 0;
+  s.countIn = false; hint = false; silenced = false; quiet = false; raised = false; swaps = 0; comboFound = false; wrongTries = 0; help.tier = 0; help.max = 0; help.manual = 0; help.wrongBase = 0;
 }
 /** Puts one of the overlay layers (touch targets and text only; the art is the scene's) exactly over the canvas. */
 function overlayBox(el: HTMLElement) {
@@ -358,7 +360,7 @@ function startLevel(lv: LessonLevel) {
   session.state.spots.forEach((id, sp) => { if (id) returning.push({ id, since: t, from: layout.spots[sp]! }); });
   session.dispatch({ kind: 'clear' });
   taps.length = 0; lessonMeta.step = -1; lessonMeta.prev = null; lessonMeta.fx = []; lessonDir = 0; lessonTouchAt = t;
-  lessonLevel = lv; selectLevel(stage.id, lv); lessonMode = 'play'; silenced = false; quiet = false; swaps = 0; comboFound = false; hint = false;
+  lessonLevel = lv; selectLevel(stage.id, lv); lessonMode = 'play'; silenced = false; quiet = false; raised = false; swaps = 0; comboFound = false; hint = false;
   $('levelMap').classList.add('hide'); $('lessonDone').classList.add('hide');
   scrollTrayTo(0, 300);
   placeBand(t);
@@ -651,11 +653,33 @@ function openBook() {
 }
 $('bookBtn').addEventListener('click', openBook);
 $('book').addEventListener('click', (e) => { if (e.target === $('book') || (e.target as HTMLElement).closest('.x')) $('book').classList.add('hide'); });
+$('clear').style.display = 'none'; // like the app: no sweep button next to the record button (a stray tap emptied the stage)
 let helpStep = 0;
+document.querySelectorAll<HTMLElement>('[data-t]').forEach((el) => { el.textContent = tr(el.dataset.t as never); }); // the sheet titles speak the player's language
+/** The help pictures are drawn live by the app's own help drawing (no video files needed), in a loop while the help is open. */
+let helpSurf: any = null;
+let helpRaf = 0;
+function startHelpAnim() {
+  if (helpRaf || !skiaBook) return;
+  const cv = $('helpVid') as HTMLCanvasElement;
+  if (!helpSurf) helpSurf = skiaBook.ck.MakeSWCanvasSurface(cv);
+  const t0 = performance.now();
+  const frame = () => {
+    helpRaf = 0;
+    if ($('help').classList.contains('hide') || !helpSurf || !skiaBook) return;
+    const { sk } = skiaBook;
+    const rec = sk.PictureRecorder();
+    const c = rec.beginRecording({ x: 0, y: 0, width: 560, height: 308 });
+    drawHelpStep(sk, c, STAGES[0]!, helpStep, (performance.now() - t0) % 4400, 560, 308);
+    const pic = rec.finishRecordingAsPicture();
+    const rc = helpSurf.getCanvas(); rc.clear(skiaBook.ck.Color4f(0, 0, 0, 0)); rc.drawPicture((pic as any).ref ?? pic); helpSurf.flush();
+    try { (pic as any).dispose?.(); } catch { /* ok */ }
+    helpRaf = requestAnimationFrame(frame);
+  };
+  helpRaf = requestAnimationFrame(frame);
+}
 function showHelp() {
-  const v = $('helpVid') as HTMLVideoElement;
-  v.src = `help/${helpStep + 1}.mp4`;
-  void v.play().catch(() => { /* autoplay may need a tap */ });
+  startHelpAnim();
   $('helpTxt').textContent = tr(`help.step${helpStep + 1}` as never)!;
   $('hDots').innerHTML = Array.from({ length: 7 }, (_, i) => `<i class="${i === helpStep ? 'on' : ''}"></i>`).join('');
 }

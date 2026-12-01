@@ -599,7 +599,7 @@ export function drawScene(sk: SkiaApi, c: Canvas, s: SceneInput) {
     // state badges: muted = speaker with a slash, solo = star
     const isMuted = s.muted[pl.id] === true, isSolo = s.solo === pl.id;
     if (isMuted || isSolo) {
-      const bx = pos.x + l.size * 0.36, by = pos.y - bodyDims(cr.shape.body).h * l.size - l.size * 0.02, r = l.size * 0.12;
+      const bx = pos.x + l.size * 0.36, by = pos.y - bodyDims(cr.shape.body).h * l.size - l.size * 0.02, r = Math.max(l.size * 0.18, 13); // big enough to read at a glance
       c.drawCircle(bx, by, r, paint(sk, isSolo ? '#FFC857' : '#1B1340', 0.95));
       c.drawCircle(bx, by, r, paint(sk, '#FFFFFF', 0.9, STROKE, 2));
       if (isMuted) {

@@ -216,7 +216,7 @@ export class GestureTracker {
   tick(t: number, w?: World): GestureEvent[] {
     const out: GestureEvent[] = [];
     for (const [id, s] of this.touches) {
-      if (s.kind === 'pendingStage' && !s.fired && t - s.startT >= TUNING.longPressMs && !w?.tapOnly) {
+      if (s.kind === 'pendingStage' && !s.fired && t - s.startT >= (w?.holdOnly ? Math.min(TUNING.longPressMs, 260) : TUNING.longPressMs) && !w?.tapOnly) /* level 3: the hold that opens the slider comes sooner */ {
         this.touches.set(id, { kind: 'hold', id: s.id, startY: s.start.y, startVol: w?.volumeOf?.(s.id) ?? 1 });
         out.push({ type: 'longPress', creatureId: s.id });
       }

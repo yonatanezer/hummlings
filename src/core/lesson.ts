@@ -247,8 +247,8 @@ export function lessonPickable(level: LessonLevel, stage: Stage, step: number, i
 export const level3Band = (stage: Stage): string[] => LESSON_LAYERS.map((l) => stage.creatures.find((c) => c.layer === l)!.id);
 export const LEVEL3_SPOTS: readonly number[] = [1, 2, 3, 4];
 /** A volume under this counts as "lowered"; every singer has to be back at or above LOUD_FROM for "raised". */
-export const QUIET_BELOW = 0.5;
-export const LOUD_FROM = 0.75;
+export const QUIET_BELOW = 0.7; // a small slide is enough: a child's finger does not go all the way
+export const LOUD_FROM = 0.7;
 
 /** The band and its spots for a level that starts with a ready-made band (null: that level starts from an empty stage). */
 export function levelBand(level: LessonLevel, stage: Stage): { ids: string[]; spots: readonly number[] } | null {
@@ -264,9 +264,9 @@ export function levelBand(level: LessonLevel, stage: Stage): { ids: string[]; sp
  * 0: lower a singer's volume (a long press opens the slider), 1: raise it again, 2: try the star ("only this singer"), 3: done (solo is on).
  * `quiet` is remembered by the screen (a volume went under QUIET_BELOW once): after it is raised nothing shows it any more.
  */
-export function level3Step(spots: readonly (string | null)[], volume: Readonly<Record<string, number>>, solo: string | null, quiet: boolean): number {
+export function level3Step(spots: readonly (string | null)[], volume: Readonly<Record<string, number>>, solo: string | null, quiet: boolean, raised = false): number {
   if (!quiet) return 0;
-  if (spots.some((id) => !!id && (volume[id] ?? 1) < LOUD_FROM)) return 1;
+  if (!raised && spots.some((id) => !!id && (volume[id] ?? 1) < LOUD_FROM)) return 1;
   return solo !== null ? 3 : 2;
 }
 
