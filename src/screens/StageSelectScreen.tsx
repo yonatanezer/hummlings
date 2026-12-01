@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ElementType } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Canvas, Picture, Skia } from '@shopify/react-native-skia';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +14,7 @@ import { HERO_NOTES, heroGeometry, heroHitTest, paddedGeo, type HeroHit } from '
 import { HeroCanvas } from '../ui/HeroCanvas';
 import { HomeTitle, TITLE_SIDE } from '../ui/HomeTitle';
 import { Icon } from '../ui/Icon';
+import { WorldIcon } from '../ui/WorldIcon';
 import { IconButton } from '../ui/IconButton';
 import { CARD_BY_STAGE_INDEX, HOME_ART } from '../ui/homeArt';
 import { COLORS } from '../ui/theme';
@@ -94,18 +95,15 @@ export function StageSelectScreen({ onPick, onLocked, onSettings, onSongs, onHel
   const [areaW, setAreaW] = useState(0);
   // Centred on what the eye sees: the camera cut-out (left inset) and the navigation bar (right inset) both eat space, so the left inset is mirrored on the right.
   const availW = (areaW || width) - insets.left * 2 - insets.right - 32;
-  const fitW = (availW - GAP * (STAGES.length - 1)) / STAGES.length;
-  const cardW = Math.min(Math.max(fitW, 110), width >= 900 && height >= 640 ? 250 : 220); // a tablet: bigger cards
+  const [sel, setSel] = useState(0); // the world on show: one big card, the other worlds wait as small portals on both sides
+  const cardW = Math.min(Math.max(availW * 0.34, 150), width >= 900 && height >= 640 ? 300 : 250);
   const nameBlock = 14 + 12 + 24; // one-line name, dots, gaps and the float of the card
   const cardH = Math.max(52, Math.min(height - cardsTop - 8 - nameBlock, cardW * 0.92));
   const spare = height - cardsTop - (cardH + 46); // room left under the cards: a tablet puts them lower, so the bottom is not empty
   const cardsY = cardsTop + Math.max(0, Math.min(spare * 0.5, height * 0.12));
   const row = rtl ? 'row-reverse' : 'row';
-  const fits = STAGES.length * cardW + (STAGES.length - 1) * GAP <= availW;
-  const Wrap = (fits ? View : ScrollView) as ElementType;
-  const wrapProps: Record<string, unknown> = fits
-    ? { style: { flexDirection: row, justifyContent: 'center', alignItems: 'flex-start', gap: GAP } }
-    : { horizontal: true, showsHorizontalScrollIndicator: false, contentContainerStyle: [styles.cards, { flexDirection: row, paddingHorizontal: 16, gap: GAP }] };
+  const portalSize = Math.max(52, Math.min(72, cardH * 0.42));
+  const others = STAGES.map((st, i) => ({ st, i })).filter((o) => o.i !== sel);
   const backdrop = useMemo(() => {
     const rec = Skia.PictureRecorder();
     const canvas = rec.beginRecording(Skia.XYWHRect(0, 0, width, height));
@@ -183,17 +181,51 @@ export function StageSelectScreen({ onPick, onLocked, onSettings, onSongs, onHel
         </View>
       </View>
       <View style={{ position: 'absolute', top: cardsY, left: 0, right: 0, paddingLeft: insets.left + 16, paddingRight: insets.left + insets.right + 16 }} onLayout={(e) => setAreaW(e.nativeEvent.layout.width)}>
-        <Wrap {...wrapProps}>
-          {STAGES.map((st, i) => {
+        <View style={{ flexDirection: row, justifyContent: 'center', alignItems: 'center', gap: GAP }}>
+          {[others.slice(0, 2), others.slice(2)].map((grp, gi) => {
+            const portals = (
+              <View key={`p${gi}`} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', width: portalSize * 2 + 10 }}>
+                {grp.map(({ st, i }) => {
+                  const lockedP = !FREE_STAGE_IDS.includes(st.id) && !progress.unlocked;
+                  return (
+                    <Pressable key={st.id} accessibilityRole="button" accessibilityLabel={`${t(st.nameKey as StringKey)}${lockedP ? ', ' + t('select.locked') : ''}`} hitSlop={6}
+                      onPress={() => { hapticLight(); setSel(i); }}
+                      style={{ width: portalSize, height: portalSize, borderRadius: portalSize / 2, backgroundColor: 'rgba(27,19,64,0.85)', borderWidth: 2, borderColor: 'rgba(255,255,255,0.45)', alignItems: 'center', justifyContent: 'center', opacity: lockedP ? 0.8 : 1 }}>
+                      <WorldIcon stageId={st.id} size={portalSize * 0.66} />
+                      {lockedP && <View style={{ position: 'absolute', right: -2, bottom: -2, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(27,19,64,0.95)', alignItems: 'center', justifyContent: 'center' }}><Icon name="lock" size={13} color="#FFE8A3" /></View>}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            );
+            return portals;
+          })[0]}
+          {(() => {
+            const st = STAGES[sel]!;
             const locked = !FREE_STAGE_IDS.includes(st.id) && !progress.unlocked;
             const found = st.combos.filter((c) => progress.discoveredCombos.includes(c.id)).length;
             return (
-              <WorldCard key={st.id} stage={st} index={i} cardW={cardW} cardH={cardH} locked={locked} found={found} still={still}
+              <WorldCard key={st.id} stage={st} index={sel} cardW={cardW} cardH={cardH} locked={locked} found={found} still={still}
                 hint={firstVisit && FREE_STAGE_IDS.includes(st.id)}
                 onPress={() => { hapticLight(); if (locked) onLocked(st.id); else onPick(st.id); }} />
             );
-          })}
-        </Wrap>
+          })()}
+          {[others.slice(0, 2), others.slice(2)].map((grp, gi) => (
+            <View key={`q${gi}`} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', width: portalSize * 2 + 10 }}>
+              {grp.map(({ st, i }) => {
+                const lockedP = !FREE_STAGE_IDS.includes(st.id) && !progress.unlocked;
+                return (
+                  <Pressable key={st.id} accessibilityRole="button" accessibilityLabel={`${t(st.nameKey as StringKey)}${lockedP ? ', ' + t('select.locked') : ''}`} hitSlop={6}
+                    onPress={() => { hapticLight(); setSel(i); }}
+                    style={{ width: portalSize, height: portalSize, borderRadius: portalSize / 2, backgroundColor: 'rgba(27,19,64,0.85)', borderWidth: 2, borderColor: 'rgba(255,255,255,0.45)', alignItems: 'center', justifyContent: 'center', opacity: lockedP ? 0.8 : 1 }}>
+                    <WorldIcon stageId={st.id} size={portalSize * 0.66} />
+                    {lockedP && <View style={{ position: 'absolute', right: -2, bottom: -2, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(27,19,64,0.95)', alignItems: 'center', justifyContent: 'center' }}><Icon name="lock" size={13} color="#FFE8A3" /></View>}
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))[1]}
+        </View>
       </View>
     </View>
   );
