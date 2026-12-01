@@ -2,7 +2,7 @@ import type { CoachCue } from '../core/coach';
 import type { LessonView } from '../core/lesson';
 import type { ScreenView } from '../core/levelscreens';
 import { useCallback, useEffect, useRef } from 'react';
-import { PixelRatio } from 'react-native';
+import { PixelRatio, Platform } from 'react-native';
 import { Canvas, Picture, Skia, type SkPicture } from '@shopify/react-native-skia';
 import { runOnUI, useDerivedValue, useFrameCallback, useSharedValue, type FrameInfo, type SharedValue } from 'react-native-reanimated';
 import type { Layout } from '../core/layout';
@@ -127,11 +127,12 @@ export function SceneCanvas({ sv, width, height }: { sv: SceneValues; width: num
   useFrameCallback(onFrame);
   // The singer menu only changes on touches, so it is recorded once per change instead of every frame.
   // Each static layer is recorded as a Picture AND rasterised once into a device-resolution image, together, only when its key changes: replaying their vector ops every frame used to be a large share of the UI-thread time.
+  const noRaster = Platform.OS === 'web'; // in the browser an image rastered on an offscreen surface is not drawable on the page's own surface: the layers are drawn live there
   const deviceRatio = PixelRatio.get(); // read here: PixelRatio does not exist inside a worklet (it crashed the UI runtime)
   const ratio = Math.min(2, deviceRatio); // the static layers are soft gradients and flat scenery: 2 px per unit is plenty and takes half the GPU memory of a 2.8 px phone
   const rasterise = (pic: SkPicture) => {
     'worklet';
-    const surface = Skia.Surface.MakeOffscreen(Math.ceil(width * ratio), Math.ceil(height * ratio));
+    const surface = noRaster ? null : Skia.Surface.MakeOffscreen(Math.ceil(width * ratio), Math.ceil(height * ratio));
     if (!surface) return null;
     const canvas = surface.getCanvas();
     canvas.scale(ratio, ratio);
@@ -148,7 +149,7 @@ export function SceneCanvas({ sv, width, height }: { sv: SceneValues; width: num
       const last = layout.slotPos[layout.slotPos.length - 1]!;
       const stripW = Math.max(layout.W, last.x + layout.slot), stripH = layout.tray.h + 6;
       const r = Math.min(deviceRatio, 3800 / stripW); // full device sharpness for the singers (line art), only held under the usual 4096 px texture limit on a long tray
-      const surface = Skia.Surface.MakeOffscreen(Math.ceil(stripW * r), Math.ceil(stripH * r));
+      const surface = noRaster ? null : Skia.Surface.MakeOffscreen(Math.ceil(stripW * r), Math.ceil(stripH * r));
       if (!surface) {
         // No raster available: the scene draws the tray live (with the current scroll) instead of a frozen picture.
         return { pic: null as SkPicture | null, img: null as ReturnType<typeof rasterise>, strip: null as ReturnType<typeof rasterise>, r };

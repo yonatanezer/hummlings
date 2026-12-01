@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { defaultProgress, parseProgress, type Progress, type Settings } from '../core/progress';
 import type { Song } from '../core/timeline';
@@ -25,7 +26,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void readProgressRaw().then((raw) => {
-      const p = parseProgress(raw);
+      const p0 = parseProgress(raw);
+      const p = Platform.OS === 'web' ? { ...p0, unlocked: true } : p0; // the browser preview has no store: every world is open there (the phone build is unchanged)
       latest.current = p;
       setProgress(p);
       setReady(true);
