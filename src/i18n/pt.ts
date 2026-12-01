@@ -160,6 +160,7 @@ export const pt: Record<StringKey, string> = {
   'a11y.clear': 'Esvaziar o palco',
   'a11y.menu': 'Menu',
   'a11y.skip': 'Pular',
+  'rec.tooShort': 'Toque um pouco mais para guardar a música!',
   'a11y.play': 'Tocar',
   'a11y.pause': 'Pausar',
   'a11y.share': 'Compartilhar',

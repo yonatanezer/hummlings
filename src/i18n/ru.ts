@@ -160,6 +160,7 @@ export const ru: Record<StringKey, string> = {
   "a11y.clear": "Очистить сцену",
   "a11y.menu": "Меню",
   "a11y.skip": "Пропустить",
+  "rec.tooShort": "Поиграйте чуть дольше, чтобы сохранить песню!",
   "a11y.play": "Играть",
   "a11y.pause": "Пауза",
   "a11y.share": "Поделиться",

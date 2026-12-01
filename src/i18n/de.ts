@@ -160,6 +160,7 @@ export const de: Record<StringKey, string> = {
   "a11y.clear": "Bühne leeren",
   "a11y.menu": "Menü",
   "a11y.skip": "Weiter",
+  "rec.tooShort": "Spielt etwas länger, um ein Lied zu speichern!",
   "a11y.play": "Abspielen",
   "a11y.pause": "Pause",
   "a11y.share": "Teilen",

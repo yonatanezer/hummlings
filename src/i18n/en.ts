@@ -158,6 +158,7 @@ export const en = {
   'a11y.clear': 'Clear the stage',
   'a11y.menu': 'Menu',
   'a11y.skip': 'Skip',
+  'rec.tooShort': 'Play a little longer to save a song!',
   'a11y.play': 'Play',
   'a11y.pause': 'Pause',
   'a11y.share': 'Share',

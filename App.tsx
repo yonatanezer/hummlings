@@ -71,7 +71,7 @@ function Root() {
       switch (route.name) {
         case 'splash': return true;
         case 'select': return false; // exits the app
-        case 'songs': setRoute(route.from.name === 'stage' ? { name: 'select' } : route.from); return true;
+        case 'songs': setRoute(route.from); return true;
         case 'player': setRoute({ name: 'songs', from: { name: 'select' } }); return true;
         case 'help': setRoute(route.from); return true;
         default: setRoute({ name: 'select' }); return true;
@@ -87,7 +87,7 @@ function Root() {
     case 'splash': screen = <SplashScreen onDone={done} />; break;
     case 'select': screen = <StageSelectScreen onPick={(id) => { track('stage_open', { stage: id }); setRoute({ name: 'stage', stageId: id }); }} onLocked={(id) => setPreviewFor(id)} onSettings={() => setRoute({ name: 'settings' })} onSongs={() => songs(route)} onHelp={() => setRoute({ name: 'help', from: route })} />; break;
     case 'stage': screen = <StageScreen key={route.stageId} stage={getStage(route.stageId)} onBack={() => setRoute({ name: 'select' })} onSwitch={(id) => setRoute({ name: 'stage', stageId: id })} onLocked={(id) => setPreviewFor(id)} onSongs={() => songs(route)} onHelp={() => setRoute({ name: 'help', from: route })} onPlay={(id) => setRoute({ name: 'player', songId: id })} onDebug={setDebug} />; break;
-    case 'songs': screen = <SongsScreen onBack={() => setRoute(route.from.name === 'stage' ? { name: 'select' } : route.from)} onPlay={(id) => setRoute({ name: 'player', songId: id })} />; break;
+    case 'songs': screen = <SongsScreen onBack={() => setRoute(route.from)} onPlay={(id) => setRoute({ name: 'player', songId: id })} />; break;
     case 'player': {
       const song = progress.songs.find((s) => s.id === route.songId);
       screen = song ? <PlayerScreen key={song.id} song={song} onBack={() => songs({ name: 'select' })} /> : <View />;

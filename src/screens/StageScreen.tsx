@@ -110,6 +110,9 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [worlds, setWorlds] = useState(false);
   const [skippable, setSkippable] = useState(false);
+  const [missionOn, setMissionOn] = useState(true);
+  const missionKey = useRef('');
+  const missionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const finishNow = useRef<(() => void) | null>(null);
   const skipTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [edges, setEdges] = useState({ left: false, right: false }); // the singer menu has more singers hidden on this side
@@ -294,6 +297,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
     setRecording(false);
     setRecBars(0);
     if (song) { track('song_saved'); addSong(song); setSaved(song); setExportMsg(null); }
+    else { track('song_too_short'); showToast({ icons: ['record'], text: t('rec.tooShort') }); } // under one full bar nothing is kept: say so instead of silently dropping it
   }, [session, addSong]);
 
   const onRecord = () => {
@@ -713,6 +717,9 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
         // The one mission of the stage: the sticker goal that is closest to done, as a big picture with its progress pips (no words needed).
         const next = session.goals.progress(session.state, session.discoveredInStage).filter((g) => !g.done).sort((a, b) => b.n / b.total - a.n / a.total)[0];
         if (!next) return null;
+        const mkey = `${next.id}:${next.n}`;
+        if (mkey !== missionKey.current) { missionKey.current = mkey; clearTimeout(missionTimer.current); missionTimer.current = setTimeout(() => setMissionOn(false), 4500); if (!missionOn) queueMicrotask(() => setMissionOn(true)); } // the mission shows for a few seconds when it changes, then gets out of the way of the singers
+        if (!missionOn) return null;
         return (
           <View pointerEvents="none" style={[styles.mission, { top: insets.top + 74 }]} accessibilityLabel={`${t(`goal.${next.id}` as StringKey)}, ${t('a11y.progress', { n: next.n, m: next.total })}`}>
             <View style={styles.missionIcon}><Icon name={GOAL_ICON[next.id]} size={22} color="#2A1F00" /></View>
@@ -784,7 +791,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
         </View>
       )}
       {lesson === 'play' && lessonDir !== 0 && <TrayArrow side={lessonDir > 0 ? 'right' : 'left'} y={layout.tray.y + layout.tray.h / 2} offset={(lessonDir > 0 ? insets.right : insets.left) + 6} label={t(lessonDir > 0 ? 'a11y.trayRight' : 'a11y.trayLeft')} onPress={scrollToLit} />}
-      {chrome && (edges.left || edges.right) && (
+      {chrome && !book && (edges.left || edges.right) && (
         <>
           {edges.left && <TrayArrow side="left" y={layout.tray.y + layout.tray.h / 2} offset={insets.left + 6} label={t('a11y.trayLeft')} onPress={() => scrollTrayTo(sv.scrollX.value - layout.W * 0.7)} />}
           {edges.right && <TrayArrow side="right" y={layout.tray.y + layout.tray.h / 2} offset={insets.right + 6} label={t('a11y.trayRight')} onPress={() => scrollTrayTo(sv.scrollX.value + layout.W * 0.7)} />}

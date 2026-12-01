@@ -46,6 +46,7 @@ function WorldCard({ stage, index, cardW, cardH, locked, found, hint, still, onP
   const artW = Math.min(cardW, cardH * 0.99);
   const artH = artW * 0.99;
   const fs = Math.min(16, artW * 0.1);
+  const dotSize = Math.max(8, Math.min(14, (artW * 0.9 - 4 * (total - 1)) / total));
   const name = t(stage.nameKey as StringKey);
   return (
     <Pressable
@@ -67,9 +68,10 @@ function WorldCard({ stage, index, cardW, cardH, locked, found, hint, still, onP
             : index > 0 && <View style={[styles.listen, styles.count, { left: artW * 0.79 - lk * 0.43, top: artH * 0.6 - lk * 0.43, width: lk * 0.85, height: lk * 0.85, borderRadius: lk * 0.43 }]}><Icon name="star" size={lk * 0.5} color="#FFC857" /></View>}
           {hint && <Animated.View pointerEvents="none" style={[styles.finger, { top: artH * 0.42 }, fingerStyle]} />}
         </View>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {stage.combos.map((c, i) => <View key={c.id} style={[styles.dot, i < found ? styles.dotOn : styles.dotOff]} />)}
-        </View>
+        {/* the secrets found in this world: small enough to stay under its own card (a locked world has none to show) */}
+        {!locked && <View style={{ flexDirection: 'row', gap: 4 }}>
+          {stage.combos.map((c, i) => <View key={c.id} style={[styles.dot, { width: dotSize, height: dotSize, borderRadius: dotSize / 2 }, i < found ? styles.dotOn : styles.dotOff]} />)}
+        </View>}
       </Animated.View>
     </Pressable>
   );

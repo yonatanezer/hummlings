@@ -160,6 +160,7 @@ export const zh: Record<StringKey, string> = {
   'a11y.clear': "清空舞台",
   'a11y.menu': '菜单',
   'a11y.skip': '跳过',
+  'rec.tooShort': '再玩一会儿就能保存歌曲啦！',
   'a11y.play': "播放",
   'a11y.pause': "暂停",
   'a11y.share': "分享",

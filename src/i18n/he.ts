@@ -160,6 +160,7 @@ export const he: Record<StringKey, string> = {
   'a11y.clear': 'ניקוי הבמה',
   'a11y.menu': 'תפריט',
   'a11y.skip': 'דילוג',
+  'rec.tooShort': 'שחקו עוד קצת כדי לשמור שיר!',
   'a11y.play': 'הפעלה',
   'a11y.pause': 'השהיה',
   'a11y.share': 'שיתוף',

@@ -31,7 +31,6 @@ export function ComboBook({ stage, session, discovered, variants, onClose, onRep
   const cardH = Math.min(height * 0.36, cardW * 0.75);
   const have = audibleIds(session.state); // singers on stage now: they show in colour on the cards
   const goals = session.goals.progress(session.state, session.discoveredInStage);
-  const anyFound = stage.combos.some((c) => discovered.includes(c.id)); // room for the replay buttons only once there is something to replay
   return (
     <View style={styles.overlay} accessibilityLabel={t('combo.title')}>
       <View style={[styles.sheet, { width: w, maxHeight: height * 0.92 }]}>
@@ -42,13 +41,15 @@ export function ComboBook({ stage, session, discovered, variants, onClose, onRep
             const n = comboProgress(combo, session.state);
             return (
               <View key={combo.id} style={{ width: cardW, alignItems: 'center', gap: 12 }}>
-                <ComboCardArt stage={stage} combo={combo} discovered={found} width={cardW} height={cardH} have={have} variant={variants?.[combo.id]} />
+                <View>
+                  <ComboCardArt stage={stage} combo={combo} discovered={found} width={cardW} height={cardH} have={have} variant={variants?.[combo.id]} />
+                  {found && <View style={{ position: 'absolute', right: -6, bottom: -6, zIndex: 2 }}><IconButton icon="play" label={t('a11y.play')} size={48} onPress={() => onReplay(combo.id)} /></View>}
+                </View>
                 <View style={{ flexDirection: 'row', gap: 8 }} accessibilityLabel={t('a11y.progress', { n, m: 4 })}>
                   {[0, 1, 2, 3].map((i) => (
                     <View key={i} style={[styles.dot, { backgroundColor: found || i < n ? COLORS.glow : 'rgba(255,255,255,0.15)', width: 20, height: 20, borderRadius: 10 }]} />
                   ))}
                 </View>
-                {found ? <IconButton icon="play" label={t('a11y.play')} onPress={() => onReplay(combo.id)} /> : <View style={{ height: anyFound ? 56 : 0 }} />}
               </View>
             );
           })}
@@ -73,7 +74,7 @@ export function ComboBook({ stage, session, discovered, variants, onClose, onRep
 
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10,6,32,0.72)', alignItems: 'center', justifyContent: 'center' },
-  sheet: { backgroundColor: COLORS.panel, borderRadius: 28, paddingHorizontal: 24, paddingTop: 64, paddingBottom: 24, justifyContent: 'center' },
+  sheet: { backgroundColor: COLORS.panel, borderRadius: 28, paddingHorizontal: 24, paddingTop: 56, paddingBottom: 18, justifyContent: 'center' },
   close: { position: 'absolute', top: 6, right: 6, zIndex: 3 }, // inside the corner, above the first row of cards
   row: { flexDirection: 'row', gap: 24, alignItems: 'flex-start', paddingHorizontal: 4 },
   dot: {},
