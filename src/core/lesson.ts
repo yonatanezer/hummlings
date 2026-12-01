@@ -211,9 +211,9 @@ export const LEVEL2_SPOTS: readonly number[] = [1, 2, 3];
  * 0: silence a singer (a tap), 1: wake it (a tap), 2: choose one more singer (any), 3: done (four on stage).
  * `silenced` is remembered by the screen (once a singer was silenced): after it is woken nothing on stage shows it any more.
  */
-export function level2Step(spots: readonly (string | null)[], muted: Readonly<Record<string, true | undefined>>, silenced: boolean): number {
+export function level2Step(spots: readonly (string | null)[], muted: Readonly<Record<string, true | undefined>>, silenced: boolean, woken = false): number {
   if (!silenced) return 0;
-  if (spots.some((id) => !!id && muted[id])) return 1;
+  if (!woken && spots.some((id) => !!id && muted[id])) return 1; // once woken, silencing another singer does not take the star back
   return spots.filter(Boolean).length >= 4 ? 3 : 2;
 }
 

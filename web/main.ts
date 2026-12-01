@@ -116,6 +116,7 @@ let lessonMode: 'map' | 'play' | 'done' | null = null; // 'map' = the level map 
 let lessonLevel: LessonLevel = 1; // 1: four groups lit one at a time, 2: my band (silence, wake, choose), 3: volume (lower, raise, star)
 let silenced = false; // level 2: a singer was silenced at least once
 let raised = false;
+let woken = false;
 let quiet = false; // level 3: a singer's volume went under the quiet line at least once
 let swaps = 0; // level 4: how many times a singer on stage was replaced
 let comboFound = false; // level 5: the secret combo's celebration began
@@ -126,7 +127,7 @@ const lessonStepNow = (): number => {
   const st = session?.state;
   if (!st) return 0;
   const k = kindNow();
-  return k === 1 ? lessonStep(stage, st.spots) : k === 2 ? level2Step(st.spots, st.muted, silenced) : k === 3 ? (() => { const r = level3Step(st.spots, st.volume, st.solo, quiet, raised); if (r >= 2) raised = true; return r; })() : k === 4 ? level4Step(swaps) : level5Step(stage, st.spots, comboFound);
+  return k === 1 ? lessonStep(stage, st.spots) : k === 2 ? (() => { const r = level2Step(st.spots, st.muted, silenced, woken); if (r >= 2) woken = true; return r; })() : k === 3 ? (() => { const r = level3Step(st.spots, st.volume, st.solo, quiet, raised); if (r >= 2) raised = true; return r; })() : k === 4 ? level4Step(swaps) : level5Step(stage, st.spots, comboFound);
 };
 const lessonMeta = { step: -1, prev: null as Layer | null, since: 0, sinceMs: 0, fx: [] as LessonFx[] };
 let screenView: ScreenView | null = null; // the map, the success card or the level banner: drawn by the scene
@@ -304,7 +305,7 @@ function placeBand(t: number) {
     placedAnim.set(id, { since: t + k * 140, from: { x: layout.slotPos[i]!.x - scrollX, y: layout.slotPos[i]!.y } });
     s.dispatch({ kind: 'drop', creatureId: id, spot: band.spots[k]! });
   });
-  s.countIn = false; hint = false; silenced = false; quiet = false; raised = false; swaps = 0; comboFound = false; wrongTries = 0; help.tier = 0; help.max = 0; help.manual = 0; help.wrongBase = 0;
+  s.countIn = false; hint = false; silenced = false; quiet = false; raised = false; woken = false; swaps = 0; comboFound = false; wrongTries = 0; help.tier = 0; help.max = 0; help.manual = 0; help.wrongBase = 0;
 }
 /** Puts one of the overlay layers (touch targets and text only; the art is the scene's) exactly over the canvas. */
 function overlayBox(el: HTMLElement) {
@@ -360,7 +361,7 @@ function startLevel(lv: LessonLevel) {
   session.state.spots.forEach((id, sp) => { if (id) returning.push({ id, since: t, from: layout.spots[sp]! }); });
   session.dispatch({ kind: 'clear' });
   taps.length = 0; lessonMeta.step = -1; lessonMeta.prev = null; lessonMeta.fx = []; lessonDir = 0; lessonTouchAt = t;
-  lessonLevel = lv; selectLevel(stage.id, lv); lessonMode = 'play'; silenced = false; quiet = false; raised = false; swaps = 0; comboFound = false; hint = false;
+  lessonLevel = lv; selectLevel(stage.id, lv); lessonMode = 'play'; silenced = false; quiet = false; raised = false; woken = false; swaps = 0; comboFound = false; hint = false;
   $('levelMap').classList.add('hide'); $('lessonDone').classList.add('hide');
   scrollTrayTo(0, 300);
   placeBand(t);

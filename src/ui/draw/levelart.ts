@@ -260,7 +260,7 @@ export function drawLevelMapScreen(sk: SkiaApi, c: Canvas, W: number, H: number,
     else disc3d(sk, c, p.x, cy, R, '#7776A6', '#4B4A80', '#2A2950');
     if (isFree) {
       const q = sk.PathBuilder.Make();
-      const dir = v.rtl ? -1 : 1;
+      const dir = 1; // a play triangle points right in every language
       q.moveTo(p.x - R * 0.2 * dir, cy - R * 0.38); q.lineTo(p.x + R * 0.42 * dir, cy); q.lineTo(p.x - R * 0.2 * dir, cy + R * 0.38); q.close();
       c.drawPath(q.build(), paint(sk, '#0F3D33'));
       for (let k = 0; k < 3; k++) {
@@ -415,7 +415,7 @@ export function drawDoneScreen(sk: SkiaApi, c: Canvas, W: number, H: number, t: 
     disc3d(sk, c, B.x, B.y, R2, '#9AF5DC', '#2EC9A0', '#16806A');
     const dir = v.rtl ? -1 : 1;
     const q = sk.PathBuilder.Make();
-    if (v.last) { q.moveTo(B.x - R2 * 0.22 * dir, B.y - R2 * 0.4); q.lineTo(B.x + R2 * 0.44 * dir, B.y); q.lineTo(B.x - R2 * 0.22 * dir, B.y + R2 * 0.4); q.close(); c.drawPath(q.build(), paint(sk, '#0F3D33')); }
+    if (v.last) { const dp = 1; q.moveTo(B.x - R2 * 0.22 * dp, B.y - R2 * 0.4); q.lineTo(B.x + R2 * 0.44 * dp, B.y); q.lineTo(B.x - R2 * 0.22 * dp, B.y + R2 * 0.4); q.close(); c.drawPath(q.build(), paint(sk, '#0F3D33')); }
     else { q.moveTo(B.x - R2 * 0.14 * dir, B.y - R2 * 0.36); q.lineTo(B.x + R2 * 0.24 * dir, B.y); q.lineTo(B.x - R2 * 0.14 * dir, B.y + R2 * 0.36); c.drawPath(q.build(), paint(sk, '#0F3D33', 1, STROKE, R2 * 0.2)); }
   }
 }

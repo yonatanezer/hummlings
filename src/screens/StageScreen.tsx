@@ -137,6 +137,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
   const visit = useRef({ t0: Date.now(), maxSingers: 0, combos: 0, levels: 0 }).current;
   useEffect(() => () => { track('stage_leave', { stage: stage.id, seconds: secondsSince(visit.t0), level: levelRef.current, singers_max: visit.maxSingers, combos: visit.combos, levels_done: visit.levels }); }, [stage.id, visit]);
   levelRef.current = level;
+  const wokenRef = useRef(false);
   const silencedRef = useRef(false); // level 2: a singer was silenced at least once
   const raisedRef = useRef(false); // level 3: the volume was raised again once (lowering another singer later must not take the coin back)
   const quietRef = useRef(false); // level 3: a singer's volume went under the quiet line at least once
@@ -164,7 +165,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
   /** Where the running level stands: level 1 counts the groups that have a singer on stage, level 2 follows silence, wake, choose. */
   const lessonStepNow = useCallback((): number => {
     const lvl = kindOf(stage.id, levelRef.current), st = session.state;
-    return lvl === 1 ? lessonStep(stage, st.spots) : lvl === 2 ? level2Step(st.spots, st.muted, silencedRef.current) : lvl === 3 ? (() => { const k = level3Step(st.spots, st.volume, st.solo, quietRef.current, raisedRef.current); if (k >= 2) raisedRef.current = true; return k; })() : lvl === 4 ? level4Step(swapsRef.current) : level5Step(stage, st.spots, comboFoundRef.current);
+    return lvl === 1 ? lessonStep(stage, st.spots) : lvl === 2 ? (() => { const k = level2Step(st.spots, st.muted, silencedRef.current, wokenRef.current); if (k >= 2) wokenRef.current = true; return k; })() : lvl === 3 ? (() => { const k = level3Step(st.spots, st.volume, st.solo, quietRef.current, raisedRef.current); if (k >= 2) raisedRef.current = true; return k; })() : lvl === 4 ? level4Step(swapsRef.current) : level5Step(stage, st.spots, comboFoundRef.current);
   }, [stage, session]);
   useEffect(() => { sv.foundSongs.value = stage.combos.map((cb, i) => (progress.discoveredCombos.includes(cb.id) ? i : -1)).filter((i) => i >= 0); }, [sv, stage, progress.discoveredCombos]);
   const variantRef = useRef(''); // "my song": the personal version that stood on stage at the last bar
@@ -360,7 +361,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
       session.dispatch({ kind: 'drop', creatureId: id, spot: band.spots[k]! });
     });
     session.countIn = false;
-    silencedRef.current = false;
+    silencedRef.current = false; wokenRef.current = false;
     quietRef.current = false; raisedRef.current = false;
     swapsRef.current = 0;
     comboFoundRef.current = false;
