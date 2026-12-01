@@ -3,11 +3,12 @@ import { Canvas, Picture, Skia } from '@shopify/react-native-skia';
 import { useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import type { FrameInfo } from 'react-native-reanimated';
 import { STAGES } from '../content';
+import type { Stage } from '../core/types';
 import { HERO_PICKS, drawHero, type HeroGeo, type HeroHit } from './draw/hero';
 
 /** The six singers on the hill. Used by the intro (they drop in) and the home screen (they sing when touched). */
-export function HeroCanvas({ geo, width, hits, introStart, gap = 300, still, clock }: {
-  geo: HeroGeo; width: number; hits: SharedValue<HeroHit[]>; introStart: SharedValue<number>; gap?: number; still: boolean; clock?: SharedValue<number>;
+export function HeroCanvas({ geo, width, hits, introStart, gap = 300, still, clock, stage }: {
+  stage?: Stage; geo: HeroGeo; width: number; hits: SharedValue<HeroHit[]>; introStart: SharedValue<number>; gap?: number; still: boolean; clock?: SharedValue<number>;
 }) {
   const own = useSharedValue(0);
   const time = clock ?? own;
@@ -29,7 +30,8 @@ export function HeroCanvas({ geo, width, hits, introStart, gap = 300, still, clo
     if (hits.value.length > 0 && hits.value.every((h) => t - h.t > 1100)) hits.value = [];
   }, [base, time, last, active, introStart, hits]);
   useFrameCallback(onFrame);
-  const creatures = useMemo(() => HERO_PICKS.map((i) => STAGES[0]!.creatures[i]!), []);
+  const world = stage ?? STAGES[0]!;
+  const creatures = useMemo(() => HERO_PICKS.map((i) => world.creatures[i]!), [world]);
   const picture = useDerivedValue(() => {
     const rec = Skia.PictureRecorder();
     const canvas = rec.beginRecording(Skia.XYWHRect(0, 0, width, geo.height));
