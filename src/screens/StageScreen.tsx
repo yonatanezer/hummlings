@@ -696,7 +696,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
           <View><RecordPulse on={recordCue && !recording} /><IconButton primary icon={recording ? 'stop' : 'record'} label={recording ? t('a11y.stopRecord') : t('a11y.record')} caption={recording ? t('ui.stop') : t('ui.record')} color={recording ? '#FFFFFF' : COLORS.rec} bg={recording ? COLORS.rec : undefined} onPress={onRecord} /></View>
           {/* The secrets are the heart of the game: the one big gold button. Everything else sits in the menu. */}
           <IconButton icon="combos" label={t('a11y.comboBook')} caption={t('ui.combos')} size={MIN_TOUCH + 8} color="#2A1F00" bg="#FFD84D" onPress={() => setBook(true)} />
-          {!recording && <IconButton icon="gear" label={t('a11y.menu')} onPress={() => setWorlds((v) => !v)} />}
+          {recording ? <View style={{ width: MIN_TOUCH, height: MIN_TOUCH }} /> : <IconButton icon="gear" label={t('a11y.menu')} onPress={() => setWorlds((v) => !v)} />}{/* while recording the gear's place stays empty, so the stop button is exactly where the record button was */}
         </View>
       </View>}
       {chrome && <View pointerEvents="box-none" style={[styles.clear, { left: insets.left + 14, top: layout.stageH - 84 }]}>
