@@ -41,6 +41,25 @@ export function StageSelectScreen({ onPick, onLocked, onSettings, onSongs, onHel
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const playSize = Math.max(64, Math.min(96, height * 0.2));
   const total = stage.combos.length;
+  /** The neighbouring worlds are round planets that stand just past the horizon: their edge peeks over the screen's side, in their own colours (the next one bigger, on the side the swipe goes). */
+  const peek = useMemo(() => {
+    const rec = Skia.PictureRecorder(), cv = rec.beginRecording(Skia.XYWHRect(0, 0, width, height));
+    const limb = (st: (typeof STAGES)[number], atRight: boolean, k: number) => {
+      const R = height * 0.56 * k, peekW = width * 0.13 * k, cy = height * 0.62 + R + (1 - k) * height * 0.12;
+      const cx = atRight ? width + R - peekW : peekW - R;
+      const fill = Skia.Paint(); fill.setAntiAlias(true);
+      fill.setShader(Skia.Shader.MakeLinearGradient({ x: cx, y: cy - R }, { x: cx, y: cy + R * 0.4 }, [Skia.Color(st.palette.glow), Skia.Color(st.palette.floor)], null, 0));
+      fill.setAlphaf(0.95);
+      cv.drawCircle(cx, cy, R, fill);
+      const rim = Skia.Paint(); rim.setAntiAlias(true); rim.setStyle(1); rim.setStrokeWidth(4); rim.setColor(Skia.Color('rgba(255,255,255,0.55)'));
+      cv.drawCircle(cx, cy, R, rim);
+    };
+    const nextAtRight = !rtl;
+    const nx = STAGES[sel + 1], pv = STAGES[sel - 1];
+    if (pv) limb(pv, !nextAtRight, 0.75);
+    if (nx) limb(nx, nextAtRight, 1);
+    return rec.finishRecordingAsPicture();
+  }, [width, height, sel, rtl]);
   const ring = useMemo(() => {
     const box = playSize + 28, r = playSize / 2 + 10, rec = Skia.PictureRecorder(), cv = rec.beginRecording(Skia.XYWHRect(0, 0, box, box));
     const seg = 360 / total, gap = Math.min(10, seg * 0.3);
@@ -119,6 +138,12 @@ export function StageSelectScreen({ onPick, onLocked, onSettings, onSongs, onHel
           <HeroCanvas stage={stage} geo={padded.geo} width={width} hits={hits} introStart={introStart} still={still} clock={clock} />
         </View>
       </View>
+      <Canvas style={StyleSheet.absoluteFill} pointerEvents="none"><Picture picture={peek} /></Canvas>
+      {(['next', 'prev'] as const).map((w) => {
+        const st = STAGES[sel + (w === 'next' ? 1 : -1)]; if (!st) return null;
+        const atRight = w === 'next' ? !rtl : rtl, k = w === 'next' ? 1 : 0.75, size = 38 * k + 8;
+        return <View key={w} pointerEvents="none" style={{ position: 'absolute', top: height * (0.74 + (1 - k) * 0.1), [atRight ? 'right' : 'left']: width * 0.065 * k - size / 2 + (atRight ? 0 : 0) }}><WorldIcon stageId={st.id} size={size} /></View>;
+      })}
       <View style={[styles.titleWrap, { top: insets.top + 6, left: insets.left + TITLE_SIDE, right: insets.right + TITLE_SIDE }]} pointerEvents="none">
         <HomeTitle title={t('app.name')} subtitle={t('app.subtitle')} pulse={pulse} />
       </View>
