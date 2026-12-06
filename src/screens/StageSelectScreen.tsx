@@ -45,7 +45,7 @@ export function StageSelectScreen({ onPick, onLocked, onSettings, onSongs, onHel
     return STAGES.map((st) => {
       const rec = Skia.PictureRecorder();
       drawBackdrop(Skia, rec.beginRecording(Skia.XYWHRect(0, 0, lay.W, lay.stageH)), st, lay, 0);
-      return { glow: st.palette.glow, creatures: HERO_PICKS.slice(0, 3).map((i) => st.creatures[i]!), locked: !FREE_STAGE_IDS.includes(st.id) && !progress.unlocked, backdrop: rec.finishRecordingAsPicture(), stageW: lay.W, stageH: lay.stageH };
+      return { id: st.id, glow: st.palette.glow, creatures: HERO_PICKS.slice(0, 3).map((i) => st.creatures[i]!), locked: !FREE_STAGE_IDS.includes(st.id) && !progress.unlocked, backdrop: rec.finishRecordingAsPicture(), stageW: lay.W, stageH: lay.stageH };
     });
   }, [progress.unlocked]);
   const select = (n: number) => {
