@@ -2,7 +2,7 @@ import type { StringKey } from './en';
 
 // Simplified Chinese dictionary. Same keys as en.ts.
 export const zh: Record<StringKey, string> = {
-  'app.name': "Hummlings",
+  'app.name': "Humlings",
   'app.subtitle': "和小小歌手一起玩音乐",
 
   'stage.pond': "月光池塘",

@@ -1,7 +1,7 @@
 # STORE LISTING
 
 ## English
-- Name: Hummlings
+- Name: Humlings
 - Subtitle (iOS, max 30): Make music with tiny singers
 - Short description (Google, max 80): Drag tiny singers onto a stage and build a song that always sounds good.
 - Keywords (iOS, max 100): beat maker,loops,choir,creatures,rhythm,sing,band,mixer,toddler,preschool,songs,sounds
@@ -14,7 +14,7 @@
   No ads, no tracking, no accounts. Play without internet. The first world is free. One one-time purchase unlocks the other four worlds. No subscription.
 
 ## עברית
-- שם: Hummlings
+- שם: Humlings
 - כותרת משנה: יוצרים מוזיקה עם זמרים קטנטנים
 - תיאור קצר: גוררים זמרים קטנטנים אל הבמה ומרכיבים שיר שתמיד נשמע טוב.
 - מילות מפתח: יצירת מוזיקה,ביט,לופים,שיר,מקהלה,להקה,מוזיקה לילדים,מיקס,קצב,שירה

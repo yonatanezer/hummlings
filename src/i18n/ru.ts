@@ -2,7 +2,7 @@ import type { StringKey } from './en';
 
 // Russian dictionary. Same keys as en.ts.
 export const ru: Record<StringKey, string> = {
-  "app.name": "Hummlings",
+  "app.name": "Humlings",
   "app.subtitle": "Создавайте музыку с крошечными певцами",
 
   "stage.pond": "Лунный пруд",

@@ -112,7 +112,7 @@ async function main() {
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', `${OUT}/mix.wav`, '-b:a', '128k', `${OUT}/audio/full_mix.mp3`]);
   console.log('mix peak', mix.peakDb.toFixed(2), 'reduction', mix.maxGainReductionDb.toFixed(2), 'bars', samplesPerBar(pond.bpm));
 
-  const html = `<title>Hummlings Look Sheet</title>
+  const html = `<title>Humlings Look Sheet</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one column of figures that wraps into a grid; art stays on its own dark night-stage ground in both themes. */
@@ -126,7 +126,7 @@ figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radi
 .a{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}.a div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;min-width:0}audio{width:100%}
 .sw{display:flex;gap:8px;flex-wrap:wrap}.sw span{padding:8px 12px;border-radius:10px;color:#111;font-weight:600}
 </style>
-<h1>Hummlings look and sound sheet</h1><p>Rendered headlessly with the same drawing code the app uses. Waiting for your approval of the art direction.</p>
+<h1>Humlings look and sound sheet</h1><p>Rendered headlessly with the same drawing code the app uses. Waiting for your approval of the art direction.</p>
 <div class="sw"><span style="background:#FF7AA8">drums #FF7AA8</span><span style="background:#7A8CFF">bass #7A8CFF</span><span style="background:#5FE3C0">melody #5FE3C0</span><span style="background:#FFC857">voice #FFC857</span></div>
 <h2>Animation</h2><p>Hop on every note, squash and stretch on the beat, mouths follow the notes, ears, tails and gills sway, eyes glance around, then a celebration.</p><div class="g"><figure><video controls loop muted autoplay playsinline src="video/stage.mp4"></video><figcaption><b>Moonlit Pond: build-up and celebration</b></figcaption></figure><figure><video controls loop muted autoplay playsinline src="video/fair.mp4"></video><figcaption><b>Candy Fair</b></figcaption></figure><figure><video controls loop muted autoplay playsinline src="video/clouds.mp4"></video><figcaption><b>Sleepy Cloud Town with celebration</b></figcaption></figure></div>
 <h2>Sound</h2><p>One full mix of the pond (28 bars, a layer joins every 2 bars, then mute and unmute) and every stage 1 loop (4 bars each). Press play on each.</p>

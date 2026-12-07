@@ -21,7 +21,7 @@ describe('strings', () => {
   it('language names are the same in every dictionary and the app name is never translated', () => {
     for (const lang of LANGS) {
       for (const l of LANGS) expect(all[lang][`settings.language.${l}` as keyof typeof en], `${lang}.settings.language.${l}`).toBe(en[`settings.language.${l}` as keyof typeof en]);
-      expect(all[lang]['app.name']).toBe('Hummlings');
+      expect(all[lang]['app.name']).toBe('Humlings');
     }
   });
   it('button captions stay short enough for a 56 dp button', () => {

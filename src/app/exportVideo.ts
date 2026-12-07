@@ -71,7 +71,7 @@ export async function saveSongVideo(engine: AudioEngine, stage: Stage, song: Son
     }
     opts.onProgress?.(1);
     console.log(`[video] ${plan.frames} frames drawn+encoded in ${Date.now() - t0} ms`);
-    await native.finish(`Hummlings - ${fileSafeName(song.name)}`);
+    await native.finish(`Humlings - ${fileSafeName(song.name)}`);
     started = false;
     return 'saved';
   } catch (e) {

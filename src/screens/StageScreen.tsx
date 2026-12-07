@@ -130,7 +130,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
   const [lesson, setLesson] = useState<'map' | 'play' | 'done' | null>(() => worldStart(stage.id, progress.lessonsDone)); // 'map' = the level map is up
   const [level, setLevel] = useState<LessonLevel>(1); // which level runs: 1 = four groups, 2 = my band, 3 = volume
   const lessonRef = useRef(lesson);
-  const hopFromRef = useRef(0); // the level map: the level the hummling walks from
+  const hopFromRef = useRef(0); // the level map: the level the humling walks from
   const [run, setRun] = useState(0); // counts level starts (the banner of a level plays once per start)
   lessonRef.current = lesson;
   const levelRef = useRef(level);
@@ -345,7 +345,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
   /** Leaves the level (without finishing it) for the level map. */
   const toMap = () => {
     clearTimeout(finishTimer.current); clearTimeout(skipTimer.current); finishNow.current = null; setSkippable(false);
-    // coming from a success card: the hummling walks from the level just finished to the one that waits now
+    // coming from a success card: the humling walks from the level just finished to the one that waits now
     hopFromRef.current = lessonRef.current === 'done' ? levelRef.current : 0;
     session.dispatch({ kind: 'endSolo' });
     sv.popup.value = null; sv.coach.value = null;

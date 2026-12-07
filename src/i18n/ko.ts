@@ -2,7 +2,7 @@ import type { StringKey } from './en';
 
 // Korean dictionary. Same keys as en.ts.
 export const ko: Record<StringKey, string> = {
-  'app.name': 'Hummlings',
+  'app.name': 'Humlings',
   'app.subtitle': '작은 싱어들과 음악을 만들어요',
 
   'stage.pond': '달빛 연못',

@@ -2,7 +2,7 @@ import type { StringKey } from './en';
 
 // Hebrew dictionary: Record<StringKey, string> makes a missing key a type error.
 export const he: Record<StringKey, string> = {
-  'app.name': 'Hummlings',
+  'app.name': 'Humlings',
   'app.subtitle': 'יוצרים מוזיקה עם זמרים קטנטנים',
 
   'stage.pond': 'בריכת הירח',

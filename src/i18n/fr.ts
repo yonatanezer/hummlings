@@ -2,7 +2,7 @@ import type { StringKey } from './en';
 
 // French dictionary. Same keys as en.ts. Register: imperative "vous" (plural-neutral).
 export const fr: Record<StringKey, string> = {
-  "app.name": "Hummlings",
+  "app.name": "Humlings",
   "app.subtitle": "Faites de la musique avec des petits chanteurs",
 
   "stage.pond": "L'Étang de la Lune",

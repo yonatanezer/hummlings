@@ -1,4 +1,4 @@
-# Hummlings: build, install, launch and measure on the phone connected by USB (Windows PowerShell).
+# Humlings: build, install, launch and measure on the phone connected by USB (Windows PowerShell).
 # Usage (from the repo root, e.g. C:\h):
 #   .\scripts\device-check.ps1                 # release build (use this for FPS numbers)
 #   .\scripts\device-check.ps1 -Dev            # dev build through Expo (fast look, NOT for FPS)

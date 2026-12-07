@@ -16,7 +16,7 @@ function PopIn({ delay, children }: { delay: number; children: ReactNode }) {
 }
 
 /**
- * The map of a world's levels. The art (night pond, rope, glossy circles, the walking hummling) is drawn by the scene from `sv.screen`; this layer only holds the touch targets,
+ * The map of a world's levels. The art (night pond, rope, glossy circles, the walking humling) is drawn by the scene from `sv.screen`; this layer only holds the touch targets,
  * the numbers and the coin count, on the same rectangles (core/levelscreens.ts). Numbers and pictures only, so a child who cannot read can still follow it.
  */
 export function LevelMap({ levels, coins, onPick, onFree, onBack }: {

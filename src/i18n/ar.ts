@@ -2,7 +2,7 @@ import type { StringKey } from './en';
 
 // Arabic dictionary (Modern Standard Arabic, masculine plural imperative). Same keys as en.ts.
 export const ar: Record<StringKey, string> = {
-  'app.name': "Hummlings",
+  'app.name': "Humlings",
   'app.subtitle': "اصنعوا الموسيقى مع مغنين صغار",
 
   'stage.pond': "بركة القمر",

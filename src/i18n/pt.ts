@@ -2,7 +2,7 @@ import type { StringKey } from './en';
 
 // Brazilian Portuguese dictionary. Same keys as en.ts.
 export const pt: Record<StringKey, string> = {
-  'app.name': 'Hummlings',
+  'app.name': 'Humlings',
   'app.subtitle': 'Faça música com pequenos cantores',
 
   'stage.pond': 'Lago da Lua',

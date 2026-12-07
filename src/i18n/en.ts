@@ -1,6 +1,6 @@
 // English dictionary. The key set defined here is the source of truth; `he.ts` must match it exactly.
 export const en = {
-  'app.name': 'Hummlings',
+  'app.name': 'Humlings',
   'app.subtitle': 'Make music with tiny singers',
 
   'stage.pond': 'Moonlit Pond',

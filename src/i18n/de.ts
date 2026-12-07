@@ -2,7 +2,7 @@ import type { StringKey } from './en';
 
 // German dictionary. Same keys as en.ts. Register: informal "du" imperative, neutral phrasing for parent-facing text.
 export const de: Record<StringKey, string> = {
-  "app.name": "Hummlings",
+  "app.name": "Humlings",
   "app.subtitle": "Mach Musik mit winzigen Sängerchen",
 
   "stage.pond": "Mondscheinteich",

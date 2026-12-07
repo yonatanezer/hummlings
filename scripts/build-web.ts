@@ -55,7 +55,7 @@ async function main() {
   copyFileSync('node_modules/canvaskit-wasm/bin/full/canvaskit.wasm', `${OUT}/canvaskit.wasm`);
   mkdirSync(`${OUT}/home`, { recursive: true });
   for (const f of readdirSync('assets/home')) copyFileSync(`assets/home/${f}`, `${OUT}/home/${f}`);
-  writeFileSync(`${OUT}/index.html`, `<title>Hummlings Playground</title>
+  writeFileSync(`${OUT}/index.html`, `<title>Humlings Playground</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: the game fills the viewport (landscape feel); a slim top bar floats over the stage. Single dark look by design (night stage). */
@@ -218,7 +218,7 @@ body.lesson #sideL,body.lesson #sideR,body.lesson #bar{visibility:hidden!importa
 @keyframes lintro{0%{opacity:0;transform:translateY(-140%) scale(.7)}22%{opacity:1;transform:translateY(0) scale(1)}76%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(24px) scale(1)}}
 @keyframes lpop{to{transform:scale(1)}}@keyframes lfade{to{opacity:1}}
 </style>
-<div id="wrap"><canvas id="game" aria-label="Hummlings stage"></canvas></div>
+<div id="wrap"><canvas id="game" aria-label="Humlings stage"></canvas></div>
 <div id="sideL"><div id="worlds" role="group" aria-label="Worlds"></div></div>
 <div id="sideR">
 <button id="undo" class="ic hide" aria-label="Undo" title="Undo: bring the band back" style="background:#7A8CFF"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 1 3 6M4 18v-5h5"/></svg></button>

@@ -1,4 +1,4 @@
-// Playable web demo of Hummlings (Canvas 2D + Web Audio) using the real core logic and the real loops.
+// Playable web demo of Humlings (Canvas 2D + Web Audio) using the real core logic and the real loops.
 import { beatBounce, blinkOpen, breath, hop, onsetPulse } from '../src/core/anim';
 import { GestureTracker, flingStep, type GestureEvent, type World } from '../src/core/gestures';
 import { computeLayout, popupRects, type Layout } from '../src/core/layout';
@@ -380,7 +380,7 @@ function showIntro(t: number) {
   clearTimeout(introTimer);
   introTimer = setTimeout(() => { el.classList.add('hide'); if (screenView?.kind === 'intro') screenView = null; }, 2600);
 }
-/** Leaves the level (without finishing it) for the level map; from a success card the hummling walks on from the level just finished. */
+/** Leaves the level (without finishing it) for the level map; from a success card the humling walks on from the level just finished. */
 function toMap() { const from = lessonMode === 'done' ? lessonLevel : 0; session?.dispatch({ kind: 'endSolo' }); popup = null; showLevelMap(from); }
 /** After the last level: straight into free play, the band of the last level still on stage. */
 function freePlay() { clearTimeout(lessonTimer); lessonMode = null; screenView = null; $('lessonDone').classList.add('hide'); $('levelMap').classList.add('hide'); syncLessonUi(); }
@@ -808,7 +808,7 @@ async function exportWav(song: Song) {
     const bank = await engine.decodeBank(files, samplesPerBar(st.bpm) * st.loopBars);
     const { samples } = renderSong(st, song, bank);
     const blob = new Blob([encodeWav(samples, 48000) as BlobPart], { type: 'audio/wav' });
-    const file = new File([blob], `Hummlings - ${song.name}.wav`, { type: 'audio/wav' });
+    const file = new File([blob], `Humlings - ${song.name}.wav`, { type: 'audio/wav' });
     const nav = navigator as Navigator & { canShare?: (d: object) => boolean; share?: (d: object) => Promise<void> };
     if (nav.canShare?.({ files: [file] })) { await nav.share!({ files: [file], title: song.name }); return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); a.remove();

@@ -2,7 +2,7 @@ import type { StringKey } from './en';
 
 // Spanish dictionary. Same keys as en.ts.
 export const es: Record<StringKey, string> = {
-  'app.name': 'Hummlings',
+  'app.name': 'Humlings',
   'app.subtitle': 'Crea música con cantantes diminutos',
 
   'stage.pond': 'Estanque de Luna',

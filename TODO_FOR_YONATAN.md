@@ -7,7 +7,7 @@ Needs Node 22+, and Xcode (iPhone) or Android Studio + USB debugging (Android). 
 1. `git clone https://github.com/yonatanezer/hummlings && cd hummlings && git checkout claude/hummlings-build`
 2. `npm install`
 3. Android: `npx expo run:android`  |  iPhone: `npx expo run:ios --device`
-4. Then `npm start` and open the installed Hummlings app on the same Wi-Fi.
+4. Then `npm start` and open the installed Humlings app on the same Wi-Fi.
 
 Shortcut once the phone is connected and `adb devices` lists it (PowerShell, repo root, e.g. `C:\h`): `.\scripts\device-check.ps1` builds the release APK, installs it, launches it, takes screenshots, and writes FPS (gfxinfo) and error logs to `scripts\out\device\<time>\summary.txt`. Add `-Dev` for a quick dev build, `-SkipBuild` to only reinstall and measure.
 
@@ -31,7 +31,7 @@ https://yonatanezer.github.io/app-pages/hummlings/privacy.html and .../support.h
 
 ## 3. Store accounts and products (costs money, needs you)
 1. Apple Developer Program (99 USD/yr) and Google Play Console (25 USD once), both with developer name Yonatan Ezer.
-2. App Store Connect: new app "Hummlings", bundle id `com.yonatanezer.hummlings`, subtitle and texts from STORE_LISTING.md, privacy label "Data Not Collected", age rating 4+ (STORE_ANSWERS.md).
+2. App Store Connect: new app "Humlings", bundle id `com.yonatanezer.hummlings`, subtitle and texts from STORE_LISTING.md, privacy label "Data Not Collected", age rating 4+ (STORE_ANSWERS.md).
 3. Create the non-consumable in-app purchase `hummlings.unlock_all` (price tier equal to USD 3.99) in both stores.
 4. Google Play: new app, package `com.yonatanezer.hummlings`, Data safety = no data, content rating = Everyone, add the same product id.
 5. Google closed test: new personal developer accounts must run a closed test (12 testers for 14 days) before production. Start it as soon as a build is uploaded.

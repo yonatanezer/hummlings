@@ -17,7 +17,7 @@ async function main() {
   check('store feature graphic exists', existsSync('assets/store/feature.png'));
   // 2. config
   const app = JSON.parse(readFileSync('app.json', 'utf8')).expo;
-  check('app.json: name, ids, landscape', app.name === 'Hummlings' && app.ios?.bundleIdentifier === 'com.yonatanezer.hummlings' && app.android?.package === 'com.yonatanezer.hummlings' && app.orientation === 'landscape');
+  check('app.json: name, ids, landscape', app.name === 'Humlings' && app.ios?.bundleIdentifier === 'com.yonatanezer.hummlings' && app.android?.package === 'com.yonatanezer.hummlings' && app.orientation === 'landscape');
   check('no microphone / storage permissions', (app.android?.blockedPermissions ?? []).includes('android.permission.RECORD_AUDIO'));
   const eas = existsSync('eas.json') ? JSON.parse(readFileSync('eas.json', 'utf8')) : { build: {} };
   check('eas.json has development, preview, production', ['development', 'preview', 'production'].every((k) => k in eas.build));

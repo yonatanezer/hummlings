@@ -24,7 +24,7 @@ export async function renderToFile(engine: AudioEngine, stage: Stage, song: Song
     const files = [...stage.creatures.map((c) => c.loopFile), ...stage.combos.map((c) => c.bonusLoopFile)];
     const bank = await engine.decodeBank(files, samplesPerBar(stage.bpm) * stage.loopBars);
     const { samples } = renderSong(stage, song, bank);
-    const file = new File(Paths.cache, `Hummlings - ${fileSafeName(song.name)}.wav`);
+    const file = new File(Paths.cache, `Humlings - ${fileSafeName(song.name)}.wav`);
     try {
       if (file.exists) file.delete();
       file.create();

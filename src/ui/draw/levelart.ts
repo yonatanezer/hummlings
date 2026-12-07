@@ -211,7 +211,7 @@ function bez(p0: number, c1: number, c2: number, p1: number, u: number): number 
   return v * v * v * p0 + 3 * v * v * u * c1 + 3 * v * u * u * c2 + u * u * u * p1;
 }
 
-/** The level map: a night pond, a rope of gold along the levels done, glossy circles, a hummling that walks to the next one. Numbers and touch targets are the screen's. */
+/** The level map: a night pond, a rope of gold along the levels done, glossy circles, a humling that walks to the next one. Numbers and touch targets are the screen's. */
 export function drawLevelMapScreen(sk: SkiaApi, c: Canvas, W: number, H: number, t: number, v: ScreenView, mascot: Creature | undefined, pal?: { sky: string; floor: string; glow: string }) {
   'worklet';
   const age = t - v.since, a = ease(age / 280);
@@ -285,7 +285,7 @@ export function drawLevelMapScreen(sk: SkiaApi, c: Canvas, W: number, H: number,
       }
     }
   });
-  // the hummling that walks to the level that waits (or to free play when everything is done)
+  // the humling that walks to the level that waits (or to free play when everything is done)
   if (mascot) {
     const target = v.level > 0 ? v.level - 1 : n;
     const from = v.hopFrom > 0 ? v.hopFrom - 1 : target;
@@ -349,7 +349,7 @@ export function drawDoneScreen(sk: SkiaApi, c: Canvas, W: number, H: number, t: 
     c.drawRect(rect(-w / 2, -w / 4, w, w / 2), paint(sk, cols[i % cols.length]!, 0.9));
     c.restore();
   }
-  // two hummlings cheer on both sides of the card
+  // two humlings cheer on both sides of the card
   const per = Math.max(1, Math.floor(crs.length / 4));
   [crs[0], crs[per * 3]].forEach((cr, i) => {
     if (!cr) return;

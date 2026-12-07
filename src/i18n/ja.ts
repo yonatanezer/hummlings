@@ -2,7 +2,7 @@ import type { StringKey } from './en';
 
 // Japanese dictionary. Same keys as en.ts.
 export const ja: Record<StringKey, string> = {
-  'app.name': 'Hummlings',
+  'app.name': 'Humlings',
   'app.subtitle': 'ちいさなシンガーと おんがくあそび',
 
   'stage.pond': 'つきあかりの いけ',
