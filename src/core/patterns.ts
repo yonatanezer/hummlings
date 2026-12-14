@@ -34,6 +34,9 @@ interface Ctx {
   swing: number; // 0..0.3 of an 8th
   world: number; // stage index: selects the melodic contour family so each world has its own tunes
 }
+/** Worlds on the v2 drums and bass (own kit and bass); some drum grooves are the world's own. The other worlds keep their approved patterns until they move over. */
+export const SOUND_V2_WORLDS: readonly number[] = [0, 3];
+const v2 = (c: Ctx): boolean => SOUND_V2_WORLDS.includes(c.world);
 const bars = TUNING.loopBars;
 const B = TUNING.beatsPerBar;
 
@@ -70,6 +73,17 @@ function drums(c: Ctx): NoteEvent[] {
   for (let bar = 0; bar < bars; bar++) {
     const o = bar * B;
     const last = bar === bars - 1;
+    if (v2(c)) { // busier grooves for the worlds on the v2 kit: ghost notes that change from bar to bar and a fill at the end of the loop
+      const odd = bar % 2 === 1;
+      switch (c.variant) {
+        case 0: if (odd) add(o + 0.75, 'kick', 0.5); add(o + 3.25, 'kick', 0.45); if (last) for (let i = 0; i < 4; i++) add(o + 3 + i * 0.25, 'snare', 0.5 + i * 0.12, 0.15); break;
+        case 1: for (let i = 0; i < 8; i++) add(o + i * 0.5 + 0.25, 'hat', odd ? 0.3 : 0.2, 0.08); if (odd) add(o + 1.75, 'openhat', 0.4, 0.2); break;
+        case 2: add(o + 0.75, 'wood', 0.45, 0.1); add(o + 2.25, 'wood', 0.4, 0.1); if (last) for (let i = 0; i < 3; i++) add(o + 3 + i / 3, 'clap', 0.5 + i * 0.15, 0.15); break;
+        case 3: for (let i = 0; i < 4; i++) add(o + i + 0.75, 'hat', 0.3, 0.08); if (odd) add(o + 2.5, 'tom', 0.5, 0.2); break;
+        case 4: add(o + 1.75, 'snare', 0.3, 0.1); if (odd) add(o + 3.25, 'snare', 0.3, 0.1); if (last) { add(o + 3.5, 'tom', 0.7, 0.2); add(o + 3.75, 'tom', 0.8, 0.2); } break;
+        default: if (odd) add(o + 1, 'wood', 0.5, 0.1); if (last) for (let i = 0; i < 4; i++) add(o + 3 + i * 0.25, 'tom', 0.5 + i * 0.12, 0.15); break;
+      }
+    }
     switch (c.variant) {
       case 0: // kick + snare backbone
         add(o, 'kick', 1); add(o + 2, 'kick', 0.9); if (bar % 2) add(o + 2.5, 'kick', 0.6);
@@ -85,7 +99,13 @@ function drums(c: Ctx): NoteEvent[] {
         for (let i = 0; i < 16; i++) add(o + i * 0.25, 'shaker', i % 4 === 0 ? 0.6 : 0.3, 0.12);
         if (bar % 2) add(o + 2.75, 'wood', 0.7);
         break;
-      case 3: // tom groove with a fill every 4th bar
+      case 3: // tom groove with a fill every 4th bar (neon: a four-on-the-floor dance beat with offbeat hats instead)
+        if (v2(c) && c.world === 3) {
+          for (let i = 0; i < 4; i++) { add(o + i, 'kick', i === 0 ? 1 : 0.85); add(o + i + 0.5, 'openhat', 0.5, 0.3); }
+          add(o + 1, 'clap', 0.7); add(o + 3, 'clap', 0.7);
+          if (last) { add(o + 3.5, 'tom', 0.7, 0.2); add(o + 3.75, 'tom', 0.8, 0.2); }
+          break;
+        }
         add(o, 'tom', 0.9, 0.4); add(o + 1.5, 'tom', 0.7, 0.3); add(o + 2.5, 'tom', 0.75, 0.3);
         if (last) { for (let i = 0; i < 4; i++) add(o + 3 + i * 0.25, 'tom', 0.6 + i * 0.1, 0.2); }
         else add(o + 3, 'wood', 0.5);
@@ -94,7 +114,13 @@ function drums(c: Ctx): NoteEvent[] {
         add(o, 'kick', 1); add(o + 1.5, 'kick', 0.8); add(o + 2, 'snare', 0.9); if (bar % 2) add(o + 3.5, 'kick', 0.6);
         for (let i = 0; i < 8; i++) add(o + i * 0.5, 'hat', i % 2 ? 0.25 : 0.5, 0.1);
         break;
-      default: // latin pulse: 3-3-2 wood and shaker with a tom answer
+      default: // latin pulse: 3-3-2 wood and shaker with a tom answer (pond: raindrops falling into the water instead)
+        if (v2(c) && c.world === 0) {
+          for (const t of [0, 0.75, 1.5, 2.5, 3.25]) add(o + t, 'tom', t === 0 ? 0.85 : 0.6, 0.2);
+          for (let i = 0; i < 4; i++) add(o + i + 0.5, 'shaker', 0.4, 0.2);
+          if (last) add(o + 3.75, 'wood', 0.7);
+          break;
+        }
         for (const t of [0, 0.75, 1.5, 2.25, 3]) add(o + t, 'wood', t === 0 ? 0.8 : 0.6);
         for (let i = 0; i < 8; i++) add(o + i * 0.5 + 0.25, 'shaker', 0.35, 0.1);
         add(o + 2, 'tom', 0.7, 0.3); if (last) add(o + 3.5, 'tom', 0.8, 0.3);

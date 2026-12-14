@@ -73,7 +73,7 @@ STAGES.forEach((d) => {
 if (!only || only === 'pond') {
   for (const [name, vel] of [['tick', 0.5], ['tick_accent', 0.9]] as const) {
     const bpm = 120; // length is irrelevant for a one-shot; renderLoop wraps at 4 bars so slice the first 0.25 s
-    const full = renderLoop([{ beat: 0, dur: 0.1, vel, drum: 'hat' }], 'drums', bpm, STAGES[0]!.timbre, 1);
+    const full = renderLoop([{ beat: 0, dur: 0.1, vel, drum: 'hat' }], 'drums', bpm, { ...STAGES[0]!.timbre, kit: 'lofi', dream: undefined }, 1); // the approved soft tick, whatever kit the pond uses
     const shot = full.slice(0, Math.floor(TUNING.sampleRate * 0.25));
     for (let i = 0; i < shot.length; i++) shot[i]! *= 0.9 * Math.pow(1 - i / shot.length, 2);
     encode(name, shot, 'assets/sfx');
