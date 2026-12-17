@@ -60,7 +60,7 @@ export const WORLD_LEVELS: Record<string, readonly LevelDef[]> = {
     { kind: 5, find: { combo: 3, missing: [2, 3], clue: 'ghost', pool: 'all' } },
     { kind: 5, find: { combo: 5, missing: [1, 3], clue: 'color', pool: 'layer', fix: true } },
     { kind: 5, find: { combo: 0, missing: [0, 1, 2, 3], clue: 'color', pool: 'all', invite: 'any' } },
-    { kind: 5, find: { combo: 7, missing: [0, 2, 3], clue: 'color', pool: 'all', fix: true } },
+    { kind: 5, find: { combo: 7, missing: [0, 2], clue: 'color', pool: 'all', fix: true } },
   ],
 };
 export const LESSON_STAGE_IDS: readonly string[] = Object.keys(WORLD_LEVELS);
@@ -418,11 +418,21 @@ export function litFirstSlot(stage: Stage, layout: Layout, scrollX: number, ids:
 
 // ---- help ladder (find levels with a free choice) ----
 /** Help tier: 0 nothing, 1 a hand shows the right singer, 2 only the right singers shine in the menu, 3 the right singer hops onto the stage by itself. */
-export const HELP_IDLE_MS = [8000, 20000, 40000] as const;
+/**
+ * When each help tier shows, in milliseconds of nobody touching anything. Tier 1 waits for one full loop of the world's song plus 3 s
+ * (a child who is listening to the song once through must not lose a star), but never less than 8 s. An invitation level starts on an empty stage
+ * with nothing to listen to, so its first tier is 8 s.
+ */
+export function helpIdleMs(bpm: number, loopBars = 4, quick = false): readonly [number, number, number] {
+  const loopMs = (loopBars * 4 * 60000) / bpm;
+  const t1 = quick ? 8000 : Math.max(8000, Math.round(loopMs + 3000));
+  return [t1, t1 + 12000, t1 + 32000];
+}
 export const HELP_WRONG = [3, 6, 10] as const;
-export function helpTier(idleMs: number, wrongTries: number, quick = false): number {
+export function helpTier(idleMs: number, wrongTries: number, bpm: number, quick = false, loopBars = 4): number {
+  const idle = helpIdleMs(bpm, loopBars, quick);
   let tier = 0;
-  for (let i = 0; i < 3; i++) if (idleMs >= HELP_IDLE_MS[i]! * (quick ? 0.5 : 1) || wrongTries >= HELP_WRONG[i]!) tier = i + 1; // quick: an empty stage with no goal in sight (the invitation) shows its help twice as early
+  for (let i = 0; i < 3; i++) if (idleMs >= idle[i]! || wrongTries >= HELP_WRONG[i]!) tier = i + 1;
   return tier;
 }
 /** Stars of a finished level by the most help that was used: none 3, a hand or shining singers 2, the singer hopped in 1. */

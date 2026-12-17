@@ -209,7 +209,7 @@ function frame(t: number) {
     const search = lvl === 5 && findIsSearch();
     if (search && step < nSteps - 1) {
       const quietMs = tracker.activeCount > 0 ? 0 : t - Math.max(lessonTouchAt, m.sinceMs);
-      const tier = Math.max(help.manual, helpTier(quietMs, wrongTries - help.wrongBase, findIsInvite()));
+      const tier = Math.max(help.manual, helpTier(quietMs, wrongTries - help.wrongBase, stage.bpm, findIsInvite(), stage.loopBars));
       if (tier !== help.tier) { help.tier = tier; help.max = Math.max(help.max, tier); }
       if (tier >= 3 && t - lessonScrollAt > 2500) { lessonScrollAt = t; const id = level5Missing(stage, st.spots)[0]; if (id && findIsFix()) { const sp = findGhostSpots()[level5Plan(stage).needed.indexOf(id)]!; apply({ type: 'drop', touch: -1, creatureId: id, spot: sp, p: layout.spots[sp]! }, t); } else if (id) apply({ type: 'trayTap', creatureId: id }, t); } // the last help: the right singer hops onto the stage
     }

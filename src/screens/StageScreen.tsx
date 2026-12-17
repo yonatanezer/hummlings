@@ -597,7 +597,7 @@ export function StageScreen({ stage, onBack, onSwitch, onLocked, onSongs, onHelp
         const search = lvl === 5 && findIsSearch(), h = helpRef.current;
         if (search && step < lessonSteps(levelRef.current, stage.id) - 1) {
           const quiet = Date.now() - Math.max(lastTouch.current, lessonMeta.sinceMs);
-          const tier = Math.max(h.manual, helpTier(tracker.activeCount > 0 ? 0 : quiet, wrongRef.current - h.wrongBase, findIsInvite()));
+          const tier = Math.max(h.manual, helpTier(tracker.activeCount > 0 ? 0 : quiet, wrongRef.current - h.wrongBase, stage.bpm, findIsInvite(), stage.loopBars));
           if (tier !== h.tier) { h.tier = tier; h.max = Math.max(h.max, tier); track('help_tier', { stage: stage.id, level: levelRef.current, tier }); publishRef.current(); }
           if (tier >= 3 && Date.now() - autoScrollAt.current > 2500) { autoScrollAt.current = Date.now(); const id = level5Missing(stage, st.spots)[0]; if (id && findIsFix()) { const sp = findGhostSpots()[level5Plan(stage).needed.indexOf(id)]!; applyRef.current({ type: 'drop', touch: -1, creatureId: id, spot: sp, p: l.spots[sp]! }); } else if (id) applyRef.current({ type: 'trayTap', creatureId: id }); } // the last help: the right singer hops onto the stage by itself
         }

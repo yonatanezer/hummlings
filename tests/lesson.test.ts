@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STAGES } from '../src/content';
 import { computeLayout } from '../src/core/layout';
 import { GestureTracker, type World } from '../src/core/gestures';
-import { setLevel5Combo, level5Cue, level5Ghosts, level5Missing, level5Plan, level5Step, slotScrollTarget, findBandSpots, findGhostSpots, selectLevel, kindOf, WORLD_LEVELS, findPickable, findLit, findWrong, findIsSearch, findIsFix, findIsInvite, findRetarget, findComboIndex, inviteCandidates, level5Subs, helpTier, starsByHelp, lessonFinishMs, level4Band, level4Cue, level4Step, LEVEL4_SPOTS, levelMapStates, worldStart, hasLesson, LEVEL3_SPOTS, level3Band, level3Cue, level3Step, levelBand, LEVEL2_SPOTS, level2Band, level2Cue, level2Step, lessonPickable, lessonSteps, levelKey, nextLevel, LESSON_STEPS, lessonCanPick, lessonCue, lessonDirection, lessonLit, lessonScrollTarget, lessonStep, lessonTotalCoins } from '../src/core/lesson';
+import { setLevel5Combo, level5Cue, level5Ghosts, level5Missing, level5Plan, level5Step, slotScrollTarget, findBandSpots, findGhostSpots, selectLevel, kindOf, WORLD_LEVELS, findPickable, findLit, findWrong, findIsSearch, findIsFix, findIsInvite, findRetarget, findComboIndex, inviteCandidates, level5Subs, helpTier, helpIdleMs, starsByHelp, lessonFinishMs, level4Band, level4Cue, level4Step, LEVEL4_SPOTS, levelMapStates, worldStart, hasLesson, LEVEL3_SPOTS, level3Band, level3Cue, level3Step, levelBand, LEVEL2_SPOTS, level2Band, level2Cue, level2Step, lessonPickable, lessonSteps, levelKey, nextLevel, LESSON_STEPS, lessonCanPick, lessonCue, lessonDirection, lessonLit, lessonScrollTarget, lessonStep, lessonTotalCoins } from '../src/core/lesson';
 
 const stage = STAGES[0]!;
 const first = (layer: string) => stage.creatures.find((c) => c.layer === layer)!.id;
@@ -387,12 +387,22 @@ describe('the fair: five find levels with fewer and fewer clues', () => {
     expect(findLit(fair, spots, 2)).toEqual([p.needed[1]]);
   });
   it('the help ladder climbs with idle time or with wrong tries, and the stars fall with it', () => {
-    expect(helpTier(0, 0)).toBe(0);
-    expect(helpTier(8000, 0)).toBe(1);
-    expect(helpTier(25000, 0)).toBe(2);
-    expect(helpTier(45000, 0)).toBe(3);
-    expect(helpTier(0, 3)).toBe(1);
-    expect(helpTier(0, 10)).toBe(3);
+    expect(helpTier(0, 0, 100)).toBe(0);
+    expect(helpTier(0, 3, 100)).toBe(1);
+    expect(helpTier(0, 10, 100)).toBe(3);
+  });
+  it('the first help never comes before one full loop of the song has been heard', () => {
+    for (const bpm of [84, 88, 92, 100, 112]) {
+      const loopMs = (4 * 4 * 60000) / bpm;
+      const [t1, t2, t3] = helpIdleMs(bpm);
+      expect(t1).toBeGreaterThanOrEqual(loopMs + 3000 - 1);
+      expect(t1).toBeGreaterThanOrEqual(8000);
+      expect(helpTier(t1 - 1, 0, bpm)).toBe(0);
+      expect(helpTier(t1, 0, bpm)).toBe(1);
+      expect(helpTier(t2, 0, bpm)).toBe(2);
+      expect(helpTier(t3, 0, bpm)).toBe(3);
+    }
+    expect(helpIdleMs(92, 4, true)[0]).toBe(8000); // an invitation starts on an empty stage: 8 s
     expect([0, 1, 2, 3].map(starsByHelp)).toEqual([3, 2, 2, 1]);
   });
   it('the level order of the first world is unchanged', () => {
