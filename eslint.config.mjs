@@ -18,6 +18,11 @@ export default tseslint.config(
     },
   },
   {
+    // The browser demo and the web entry are the legacy browser demo (kept for its own checks, not shipped): typing and dead-code rules are off there only.
+    files: ['web/**/*.ts', 'index.ts'],
+    rules: { '@typescript-eslint/no-explicit-any': 'off', '@typescript-eslint/no-unused-vars': 'off', '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
     // Rule: src/core and tests have no UI imports (one renderer, pure logic).
     files: ['src/core/**/*.ts', 'tests/**/*.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: uiImports }] },
