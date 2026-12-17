@@ -55,7 +55,6 @@ export async function saveSongVideo(engine: AudioEngine, stage: Stage, song: Son
     });
     await native.begin(VIDEO.width, VIDEO.height, VIDEO.fps, wav.uri);
     started = true;
-    const t0 = Date.now();
     const info = { width: VIDEO.width, height: VIDEO.height, colorType: ColorType.RGBA_8888, alphaType: AlphaType.Premul };
     for (let i = 0; i < plan.frames; i++) {
       if (opts.shouldCancel?.()) { await native.cancel(); started = false; return 'cancelled'; }
@@ -70,7 +69,6 @@ export async function saveSongVideo(engine: AudioEngine, stage: Stage, song: Son
       if (i % 6 === 0) { opts.onProgress?.(i / plan.frames); await new Promise<void>((r) => setTimeout(r, 0)); } // let the progress bar and the cancel button breathe
     }
     opts.onProgress?.(1);
-    console.log(`[video] ${plan.frames} frames drawn+encoded in ${Date.now() - t0} ms`);
     await native.finish(`Humlings - ${fileSafeName(song.name)}`);
     started = false;
     return 'saved';
