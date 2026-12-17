@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Canvas, Picture, Skia } from '@shopify/react-native-skia';
-import { Easing, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Easing, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getEngine } from '../audio';
 import { STAGES, FREE_STAGE_IDS } from '../content';
@@ -50,7 +50,10 @@ export function StageSelectScreen({ onPick, onLocked, onSettings, onSongs, onHel
   }, [progress.unlocked]);
   const select = (n: number) => {
     const to = Math.max(0, Math.min(STAGES.length - 1, n));
-    if (to === sel) return;
+    if (to === sel) { // a swipe past the first or last world: the row nudges toward the swipe and settles back, so it does not look broken
+      if (n !== sel && !still) { hapticLight(); pos.value = withSequence(withTiming(sel + (n < sel ? -0.22 : 0.22), { duration: 130, easing: Easing.out(Easing.quad) }), withTiming(sel, { duration: 260, easing: Easing.out(Easing.cubic) })); }
+      return;
+    }
     hapticLight(); getEngine().playSfx('pop', HERO_NOTES[to % HERO_NOTES.length]!);
     setSel(to);
     pos.value = withTiming(to, { duration: 420, easing: Easing.out(Easing.cubic) });
